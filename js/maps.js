@@ -1,0 +1,137 @@
+// RAGNAAR — Data-Driven 5-World Map Definitions (Village, Fjord, Open Sea, Stone Fortress, Boss Arena)
+// Easily extensible: add any new world object to WORLD_MAPS without changing engine code.
+
+export const WORLD_MAPS = [
+  {
+    id: "viking_village",
+    name: "1. Viking Fishing Village",
+    biome: "fjord",
+    worldW: 2800,
+    particle: { color: "#ece7df", vy: 26 },
+    cutscene: "Dawn breaks over the Viking fishing village. Longhouses smoke in the cold air, and a longship waits at the docks.",
+    waves: [
+      { triggerX: 300,  enemies: ["raider_grunt", "wolf"] },
+      { triggerX: 1100, enemies: ["raider_grunt", "archer"] },
+      { triggerX: 2000, enemies: ["shield_wall", "raider_grunt"] },
+    ],
+    stairs:    [{ x: 460, dir: "right" }, { x: 1450, dir: "right" }],
+    ladders:   [{ x: 760, h: 64 }, { x: 1780, h: 64 }],
+    ropes:     [],
+    platforms: [{ x: 524, y: 164, w: 96 }, { x: 740, y: 148, w: 96 }, { x: 1760, y: 148, w: 96 }],
+    boats:     [{ x: 2280, kind: "docked", vx: 0 }],
+    keys:      [{ x: 780, y: 128, id: "fjord_key" }],
+    potions:   [{ x: 560, y: 144, heal: 25 }, { x: 1800, y: 128, heal: 30 }],
+    crates:    [380, 960, 1620, 2150],
+    hazards:   [{ x: 880, kind: "spikes" }, { x: 1920, kind: "brazier" }],
+    doors:     [
+      { x: 2680, toMap: 1, spawnX: 100, locked: false, label: "TO FROZEN FJORD (E)" }
+    ],
+  },
+  {
+    id: "frozen_fjord",
+    name: "2. Frozen Fjord",
+    biome: "ice_cave",
+    worldW: 2800,
+    particle: { color: "#54d2e0", vy: 30 },
+    cutscene: "Ice floes drift past moored and wrecked longships in the Frozen Fjord. Find the Fjord Key to unseal the sea gate!",
+    waves: [
+      { triggerX: 350,  enemies: ["wolf", "raider_grunt"] },
+      { triggerX: 1200, enemies: ["shield_wall", "archer"] },
+      { triggerX: 2100, enemies: ["berserker", "draugr"] },
+    ],
+    stairs:    [{ x: 640, dir: "right" }],
+    ladders:   [{ x: 1180, h: 64 }],
+    ropes:     [{ x: 1960, h: 64 }],
+    platforms: [{ x: 704, y: 164, w: 96 }, { x: 1160, y: 148, w: 96 }, { x: 1930, y: 148, w: 96 }],
+    boats:     [{ x: 1420, kind: "wrecked", vx: 0 }, { x: 2220, kind: "docked", vx: 0 }],
+    keys:      [{ x: 1955, y: 128, id: "sea_key" }],
+    potions:   [{ x: 740, y: 144, heal: 25 }, { x: 1200, y: 128, heal: 30 }],
+    crates:    [460, 1020, 1680],
+    hazards:   [{ x: 920, kind: "spikes" }, { x: 1780, kind: "spikes" }],
+    doors:     [
+      { x: 40,   toMap: 0, spawnX: 2560, locked: false, label: "BACK TO VILLAGE (E)" },
+      { x: 2680, toMap: 2, spawnX: 120,  locked: true,  keyId: "sea_key", label: "SAIL TO OPEN SEA (E)" }
+    ],
+  },
+  {
+    id: "open_sea",
+    name: "3. Open-Sea Ship Deck",
+    biome: "fjord",
+    worldW: 2600,
+    particle: { color: "#ece7df", vy: 34 },
+    cutscene: "Waves crash against the rocking dragon-prow longships! Climb the ship rigging and fight raiders across the rolling sea.",
+    waves: [
+      { triggerX: 320,  enemies: ["raider_grunt", "archer"] },
+      { triggerX: 1100, enemies: ["berserker", "shield_wall"] },
+      { triggerX: 1850, enemies: ["raider_grunt", "berserker", "archer"] },
+    ],
+    stairs:    [],
+    ladders:   [{ x: 980, h: 64 }],
+    ropes:     [{ x: 520, h: 64 }, { x: 1620, h: 64 }],
+    platforms: [{ x: 490, y: 148, w: 80 }, { x: 960, y: 148, w: 80 }, { x: 1590, y: 148, w: 80 }],
+    boats:     [
+      { x: 300,  kind: "sailing", vx: 18 },
+      { x: 840,  kind: "sailing", vx: -14 },
+      { x: 1420, kind: "wrecked", vx: 0 },
+      { x: 2040, kind: "sailing", vx: 16 },
+    ],
+    keys:      [],
+    potions:   [{ x: 520, y: 128, heal: 30 }, { x: 1620, y: 128, heal: 30 }],
+    crates:    [400, 920, 1540, 2100],
+    hazards:   [{ x: 1460, kind: "brazier" }],
+    doors:     [
+      { x: 40,   toMap: 1, spawnX: 2560, locked: false, label: "BACK TO FJORD (E)" },
+      { x: 2480, toMap: 3, spawnX: 120,  locked: false, label: "LAND AT FORTRESS (E)" }
+    ],
+  },
+  {
+    id: "stone_fortress",
+    name: "4. Stone Fortress & Barrow",
+    biome: "forest",
+    worldW: 3000,
+    particle: { color: "#669e66", vy: 20 },
+    cutscene: "Ancient dungeon stairs descend into the Stone Fortress and Draugr barrow. Watch the fire braziers and climb the battlements.",
+    waves: [
+      { triggerX: 340,  enemies: ["draugr", "archer"] },
+      { triggerX: 1180, enemies: ["shield_wall", "draugr"] },
+      { triggerX: 2150, enemies: ["frost_giant"] },
+    ],
+    stairs:    [{ x: 420, dir: "right" }, { x: 1320, dir: "right" }, { x: 2100, dir: "right" }],
+    ladders:   [{ x: 880, h: 64 }, { x: 1820, h: 64 }],
+    ropes:     [],
+    platforms: [{ x: 484, y: 164, w: 96 }, { x: 860, y: 148, w: 96 }, { x: 1384, y: 164, w: 96 }, { x: 1800, y: 148, w: 96 }],
+    boats:     [],
+    keys:      [{ x: 1840, y: 128, id: "hall_key" }],
+    potions:   [{ x: 520, y: 144, heal: 30 }, { x: 1420, y: 144, heal: 35 }],
+    crates:    [660, 1520, 2000],
+    hazards:   [{ x: 760, kind: "brazier" }, { x: 1660, kind: "spikes" }],
+    doors:     [
+      { x: 40,   toMap: 2, spawnX: 2360, locked: false, label: "BACK TO SEA (E)" },
+      { x: 2880, toMap: 4, spawnX: 120,  locked: true,  keyId: "hall_key", label: "ENTER GREAT HALL (E)" }
+    ],
+  },
+  {
+    id: "boss_arena",
+    name: "5. Valhalla Great Hall",
+    biome: "valhalla",
+    worldW: 1600,
+    particle: { color: "#daa848", vy: -18 },
+    cutscene: "The Great Hall blazes with golden torches. Defeat the Dragon-Helm Jarl to claim the Nordic Crown!",
+    waves: [
+      { triggerX: 360, enemies: ["berserker", "shield_wall"] },
+      { triggerX: 900, enemies: ["dragon_jarl"] },
+    ],
+    stairs:    [{ x: 280, dir: "right" }],
+    ladders:   [{ x: 640, h: 64 }],
+    ropes:     [],
+    platforms: [{ x: 344, y: 164, w: 80 }, { x: 620, y: 148, w: 80 }],
+    boats:     [],
+    keys:      [],
+    potions:   [{ x: 374, y: 144, heal: 40 }, { x: 650, y: 128, heal: 40 }],
+    crates:    [520, 1180],
+    hazards:   [{ x: 780, kind: "brazier" }],
+    doors:     [
+      { x: 40, toMap: 3, spawnX: 2740, locked: false, label: "BACK TO FORTRESS (E)" }
+    ],
+  },
+];

@@ -1,0 +1,574 @@
+{
+  "anchor": [
+    32,
+    58
+  ],
+  "frame_size": [
+    64,
+    64
+  ],
+  "rarity_tiers": {
+    "common": {
+      "label": "Common",
+      "stat_mult": 1.0
+    },
+    "rare": {
+      "label": "Rare",
+      "stat_mult": 1.25
+    },
+    "epic": {
+      "label": "Epic",
+      "stat_mult": 1.55
+    },
+    "legendary": {
+      "label": "Legendary",
+      "stat_mult": 2.0
+    }
+  },
+  "weapons": {
+    "wooden_club": {
+      "name": "Wooden Club",
+      "base_damage": 8,
+      "idle": {
+        "file": "layers/weapons/weapon_wooden_club_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      },
+      "attack": {
+        "file": "layers/weapons/weapon_wooden_club_attack_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 3,
+        "fps": 10,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "iron_axe": {
+      "name": "Iron Axe",
+      "base_damage": 12,
+      "idle": {
+        "file": "layers/weapons/weapon_iron_axe_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      },
+      "attack": {
+        "file": "layers/weapons/weapon_iron_axe_attack_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 3,
+        "fps": 10,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "bearded_axe": {
+      "name": "Bearded Axe",
+      "base_damage": 16,
+      "idle": {
+        "file": "layers/weapons/weapon_bearded_axe_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      },
+      "attack": {
+        "file": "layers/weapons/weapon_bearded_axe_attack_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 3,
+        "fps": 10,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "short_sword": {
+      "name": "Short Sword",
+      "base_damage": 11,
+      "idle": {
+        "file": "layers/weapons/weapon_short_sword_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      },
+      "attack": {
+        "file": "layers/weapons/weapon_short_sword_attack_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 3,
+        "fps": 10,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "longsword": {
+      "name": "Longsword",
+      "base_damage": 18,
+      "idle": {
+        "file": "layers/weapons/weapon_longsword_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      },
+      "attack": {
+        "file": "layers/weapons/weapon_longsword_attack_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 3,
+        "fps": 10,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "war_hammer": {
+      "name": "War Hammer",
+      "base_damage": 22,
+      "idle": {
+        "file": "layers/weapons/weapon_war_hammer_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      },
+      "attack": {
+        "file": "layers/weapons/weapon_war_hammer_attack_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 3,
+        "fps": 10,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "spear": {
+      "name": "Norse Spear",
+      "base_damage": 15,
+      "idle": {
+        "file": "layers/weapons/weapon_spear_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      },
+      "attack": {
+        "file": "layers/weapons/weapon_spear_attack_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 3,
+        "fps": 10,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "pickaxe_wood": {
+      "name": "Wood Pickaxe",
+      "base_damage": 9,
+      "idle": {
+        "file": "layers/weapons/weapon_pickaxe_wood_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      },
+      "attack": {
+        "file": "layers/weapons/weapon_pickaxe_wood_attack_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 3,
+        "fps": 10,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "pickaxe_iron": {
+      "name": "Iron Pickaxe",
+      "base_damage": 14,
+      "idle": {
+        "file": "layers/weapons/weapon_pickaxe_iron_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      },
+      "attack": {
+        "file": "layers/weapons/weapon_pickaxe_iron_attack_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 3,
+        "fps": 10,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "pickaxe_steel": {
+      "name": "Steel Pickaxe",
+      "base_damage": 19,
+      "idle": {
+        "file": "layers/weapons/weapon_pickaxe_steel_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      },
+      "attack": {
+        "file": "layers/weapons/weapon_pickaxe_steel_attack_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 3,
+        "fps": 10,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "pickaxe_runic": {
+      "name": "Runic Pickaxe",
+      "base_damage": 26,
+      "idle": {
+        "file": "layers/weapons/weapon_pickaxe_runic_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      },
+      "attack": {
+        "file": "layers/weapons/weapon_pickaxe_runic_attack_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 3,
+        "fps": 10,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    }
+  },
+  "clothing": {
+    "rags": {
+      "name": "Peasant Rags",
+      "idle": {
+        "file": "layers/clothing/clothing_rags_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "leather_tunic": {
+      "name": "Leather Tunic",
+      "idle": {
+        "file": "layers/clothing/clothing_leather_tunic_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "wool_fur_cloak": {
+      "name": "Wool & Fur Cloak",
+      "idle": {
+        "file": "layers/clothing/clothing_wool_fur_cloak_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "chainmail": {
+      "name": "Norse Chainmail",
+      "idle": {
+        "file": "layers/clothing/clothing_chainmail_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "scale_shirt": {
+      "name": "Iron Scale Shirt",
+      "idle": {
+        "file": "layers/clothing/clothing_scale_shirt_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "berserker_bear_pelt": {
+      "name": "Berserker Bear-Pelt",
+      "idle": {
+        "file": "layers/clothing/clothing_berserker_bear_pelt_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    }
+  },
+  "helmets": {
+    "bare": {
+      "name": "Bare Head",
+      "idle": {
+        "file": "layers/helmets/helmet_bare_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "leather_cap": {
+      "name": "Leather Cap",
+      "idle": {
+        "file": "layers/helmets/helmet_leather_cap_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "horned": {
+      "name": "Horned Helm",
+      "idle": {
+        "file": "layers/helmets/helmet_horned_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "nasal_helm": {
+      "name": "Nasal Helm",
+      "idle": {
+        "file": "layers/helmets/helmet_nasal_helm_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "full_viking_helm": {
+      "name": "Full Viking Helm",
+      "idle": {
+        "file": "layers/helmets/helmet_full_viking_helm_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    }
+  },
+  "shields": {
+    "none": {
+      "name": "No Shield",
+      "idle": {
+        "file": "layers/shields/shield_none_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "wooden_round": {
+      "name": "Wooden Round Shield",
+      "idle": {
+        "file": "layers/shields/shield_wooden_round_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "painted_raven": {
+      "name": "Painted Raven Shield",
+      "idle": {
+        "file": "layers/shields/shield_painted_raven_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "painted_sun": {
+      "name": "Painted Sun Shield",
+      "idle": {
+        "file": "layers/shields/shield_painted_sun_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "painted_dragon": {
+      "name": "Painted Dragon Shield",
+      "idle": {
+        "file": "layers/shields/shield_painted_dragon_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "iron_rimmed": {
+      "name": "Iron-Rimmed Shield",
+      "idle": {
+        "file": "layers/shields/shield_iron_rimmed_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    },
+    "runic": {
+      "name": "Runic Shield",
+      "idle": {
+        "file": "layers/shields/shield_runic_idle_sheet.png",
+        "frame_width": 64,
+        "frame_height": 64,
+        "frames": 6,
+        "fps": 8,
+        "anchor": [
+          32,
+          58
+        ]
+      }
+    }
+  }
+}

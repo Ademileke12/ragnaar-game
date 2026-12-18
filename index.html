@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RAGNAAR — 16-Bit Pixel-Art Viking Action Adventure</title>
+<style>
+  * { box-sizing: border-box; image-rendering: pixelated; }
+  body {
+    margin: 0; min-height: 100vh; color: #ece7df;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #141318 url("assets/stage5/ui/menu_bg.png") center top / cover fixed no-repeat;
+    display: flex; flex-direction: column; align-items: center; padding: 20px 14px;
+  }
+  .panel {
+    width: 920px; max-width: 100%;
+    background: rgba(20, 18, 26, 0.92);
+    border: 4px solid #daa848;
+    box-shadow: 0 0 0 3px #141318, 0 18px 48px rgba(0,0,0,0.85);
+    padding: 22px; display: flex; flex-direction: column; gap: 18px;
+  }
+  .hero {
+    display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: center;
+    background: #191720; border: 2px solid #4a4354; padding: 16px;
+  }
+  @media (max-width: 700px) { .hero { grid-template-columns: 1fr; text-align: center; } }
+  .hero-canvas-box {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    background: #232833; border: 3px solid #daa848; padding: 10px;
+  }
+  canvas#heroSpr { width: 176px; height: 176px; image-rendering: pixelated; }
+  h2 { margin: 0 0 8px; font-size: 16px; color: #daa848; letter-spacing: 1px; }
+  p { margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: #d8d2c9; }
+  .features {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;
+  }
+  .feat-card {
+    background: #1e1b26; border: 2px solid #4a4354; padding: 12px; font-size: 12px; line-height: 1.5;
+  }
+  .feat-card strong { color: #54d2e0; display: block; margin-bottom: 4px; }
+  .cta-row {
+    display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; padding-top: 4px;
+  }
+  .spr-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    text-decoration: none; font-weight: bold; font-size: 14px; letter-spacing: 0.5px;
+    padding: 14px 26px; min-width: 260px; text-shadow: 2px 2px 0 #141318;
+    transition: transform 0.1s ease, filter 0.1s ease;
+  }
+  .spr-btn:hover { transform: translateY(-2px); filter: brightness(1.18); }
+  .spr-btn.gold {
+    background: url("assets/stage5/ui/btn_sprite_gold.png") 0 0 / 100% 100% no-repeat;
+    color: #fff3d1;
+  }
+  .spr-btn.iron {
+    background: url("assets/stage5/ui/btn_sprite_normal.png") 0 0 / 100% 100% no-repeat;
+    color: #ece7df;
+  }
+</style>
+</head>
+<body>
+  <div class="panel">
+    <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+      <img src="assets/stage5/ui/ragnaar_logo.png" alt="RAGNAAR" style="width:360px; max-width:90%; height:auto;" />
+      <div style="font-size:11px; color:#54d2e0; letter-spacing:2px;">16-BIT PIXEL-ART VIKING ACTION ADVENTURE • BUILT IN ASEPRITE</div>
+    </div>
+
+    <div class="hero">
+      <div class="hero-canvas-box">
+        <canvas id="heroSpr" width="64" height="64"></canvas>
+        <div style="font-size:11px; color:#daa848; font-weight:bold;">RAGNAAR THE CHIEFTAIN</div>
+      </div>
+      <div>
+        <h2>THE SAGA OF RAGNAAR</h2>
+        <p>
+          Step into the boots of <strong>Ragnaar</strong>, a barrel-chested Norse warrior armed with a double-bladed
+          <strong>X-Type Battle Axe</strong> and throwable Runic Pickaxe. Battle across <strong>5 connected Viking worlds</strong>—from
+          snowy fishing villages and frozen fjords to rocking open-sea longships, stone barrows, and Valhalla's Great Hall.
+        </p>
+        <p>
+          Climb stairs, wooden ladders, and ship rigging, unlock rune portals with hidden keys, smash crates for gold,
+          upgrade your gear at the Norse Forge, and unleash devastating <strong>Lightning Slams</strong>,
+          <strong>Whirlwind Tempests</strong>, and <strong>Odin's Ground Tremor</strong>.
+        </p>
+      </div>
+    </div>
+
+    <div class="features">
+      <div class="feat-card">
+        <strong>5 CONNECTED WORLDS</strong>
+        Viking Village, Frozen Fjord, Open-Sea Longships, Stone Fortress, and Valhalla Boss Arena with doors &amp; keys.
+      </div>
+      <div class="feat-card">
+        <strong>EPIC COMBAT &amp; POWERS</strong>
+        3-hit X-Axe combo, Lightning Slam, Whirlwind Spin, Odin's Tremor Wave, Shield Block/Bash &amp; Pickaxe Recall.
+      </div>
+      <div class="feat-card">
+        <strong>CHUNKY 320×180 PIXEL ART</strong>
+        Hand-crafted in Aseprite 1.3.18.7-dev, integer-scaled 3× to PS Vita's native 960×544 resolution.
+      </div>
+    </div>
+
+    <div class="cta-row">
+      <a class="spr-btn gold" href="game.html">▶ PLAY ON PS VITA / DESKTOP</a>
+      <a class="spr-btn iron" href="mobile.html">📱 PLAY ON MOBILE (TOUCH)</a>
+    </div>
+  </div>
+
+<script>
+const c = document.getElementById("heroSpr");
+const ctx = c.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+const img = new Image();
+img.src = "assets/stage1/sheets/ragnaar_idle_sheet.png";
+let f = 0;
+setInterval(() => {
+  if (!img.complete || !img.naturalWidth) return;
+  f = (f + 1) % 6;
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.drawImage(img, f * 64, 0, 64, 64, 0, 0, 64, 64);
+}, 135);
+</script>
+</body>
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>RAGNAAR — Mobile Touch Edition</title>
+<style>
+  * { box-sizing: border-box; image-rendering: pixelated; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #141318; color: #ece7df;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    touch-action: none; user-select: none;
+  }
+  .shell {
+    position: relative; width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  canvas#game {
+    width: 100%; max-width: 960px; max-height: 100%;
+    aspect-ratio: 16 / 9; background: #232833;
+    border: 2px solid #4a4354;
+  }
+  .touch-hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 30;
+  }
+  .t-btn {
+    position: absolute; pointer-events: auto;
+    background: radial-gradient(circle at 35% 30%, #3d3847 0%, #1c1a22 80%);
+    color: #ece7df;
+    border: 3px solid #daa848; border-radius: 50%;
+    box-shadow: 0 0 0 2px #141318, inset 0 2px 0 rgba(255,255,255,0.2);
+    font-family: inherit; font-weight: bold; font-size: 9px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    touch-action: none; padding: 2px;
+  }
+  .t-btn img, .t-btn .spr-icon {
+    width: 26px; height: 26px; pointer-events: none; image-rendering: pixelated;
+  }
+  .t-btn span { font-size: 8px; color: #daa848; margin-top: -2px; text-shadow: 1px 1px 0 #141318; }
+  .t-btn:active { transform: scale(0.92); border-color: #54d2e0; background: #4a4252; }
+  .joy-base {
+    position: absolute; left: 20px; bottom: 20px; width: 112px; height: 112px;
+    border-radius: 50%; pointer-events: auto; touch-action: none;
+    background: radial-gradient(circle, rgba(40,36,48,0.65) 0%, rgba(20,18,24,0.85) 100%);
+    border: 3px solid #daa848; box-shadow: 0 0 0 2px #141318;
+  }
+  .joy-knob {
+    position: absolute; left: 34px; top: 34px; width: 40px; height: 40px;
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 35% 30%, #daa848 0%, #7a5422 90%);
+    border: 2px solid #ece7df;
+  }
+  .landing {
+    position: fixed; inset: 0; z-index: 50;
+    background: url("assets/stage5/ui/menu_bg.png") center/cover no-repeat;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 20px; text-align: center;
+  }
+  .landing.hidden { display: none; }
+  .play-btn {
+    background: url("assets/stage5/ui/btn_sprite_gold.png") 0 0 / 100% 100% no-repeat;
+    color: #fff3d1; border: none; padding: 14px 28px;
+    font-family: inherit; font-size: 16px; font-weight: bold; cursor: pointer;
+    text-shadow: 2px 2px 0 #141318;
+  }
+  .mode-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .sub-btn {
+    background: url("assets/stage5/ui/btn_sprite_normal.png") 0 0 / 100% 100% no-repeat;
+    color: #ece7df; border: none; padding: 10px 14px;
+    font-family: inherit; font-size: 12px; font-weight: bold; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <canvas id="game" width="320" height="180"></canvas>
+</div>
+
+<!-- FULL MOBILE TOUCH CONTROLS: ANALOG STICK + CUSTOM ROUND POWER-MOVE SPRITE BUTTONS -->
+<div class="touch-hud" id="touchHud">
+  <button class="t-btn" data-tkey="KeyK" style="left:16px; top:12px; width:50px; height:50px;">
+    <img src="assets/stage4/ui/icons/upg_shield.png" alt="Block" /><span>BLK</span>
+  </button>
+  <button class="t-btn" data-tkey="KeyL" style="right:16px; top:12px; width:50px; height:50px;">
+    <img src="assets/stage4/ui/icons/upg_pickaxe.png" alt="Pickaxe" /><span>PKX</span>
+  </button>
+  <button class="t-btn" id="btnPauseMob" style="left:50%; transform:translateX(-50%); top:12px; width:64px; height:32px; border-radius:8px; font-size:10px;">MENU</button>
+
+  <div class="joy-base" id="joyBase">
+    <div class="joy-knob" id="joyKnob"></div>
+  </div>
+
+  <button class="t-btn" data-tkey="KeyJ" style="right:118px; bottom:56px; width:56px; height:56px;">
+    <img src="assets/stage4/ui/icons/upg_damage.png" alt="Combo" /><span>ATK</span>
+  </button>
+  <button class="t-btn" data-tkey="KeyH" style="right:62px; bottom:112px; width:54px; height:54px;">
+    <img src="assets/stage4/ui/icons/upg_stamina.png" alt="Slam" /><span>SLAM</span>
+  </button>
+  <button class="t-btn" data-tkey="Space" style="right:62px; bottom:14px; width:54px; height:54px; font-size:15px;">
+    ✕<span>JUMP</span>
+  </button>
+  <button class="t-btn" data-tkey="ShiftLeft" style="right:12px; bottom:60px; width:48px; height:48px; font-size:14px;">
+    ○<span>DODGE</span>
+  </button>
+  <button class="t-btn" data-tkey="KeyU" style="right:122px; bottom:122px; width:48px; height:48px;">
+    <div class="spr-icon" style="background:url('assets/stage1/sheets/ragnaar_whirlwind_sheet.png') 0 0 / 400% 100% no-repeat;"></div>
+    <span>SPIN</span>
+  </button>
+  <button class="t-btn" data-tkey="KeyI" style="right:12px; bottom:122px; width:48px; height:48px;">
+    <div class="spr-icon" style="background:url('assets/stage1/sheets/vfx_tremor_wave_sheet.png') 0 0 / 400% 100% no-repeat;"></div>
+    <span>WAVE</span>
+  </button>
+  <button class="t-btn" data-tkey="KeyE" style="left:144px; bottom:24px; width:44px; height:44px; font-size:11px;">
+    🚪<span>DOOR</span>
+  </button>
+</div>
+
+<!-- MOBILE TAP-TO-PLAY LANDING -->
+<div class="landing" id="landing">
+  <img src="assets/stage5/ui/ragnaar_logo.png" alt="RAGNAAR" style="width:280px; max-width:85%; height:auto;" />
+  <div style="font-size:12px; color:#daa848;">MOBILE TOUCH EDITION • 320×180 PIXEL ART</div>
+  <button class="play-btn" id="btnPlayCampaign">TAP TO PLAY CAMPAIGN</button>
+  <div class="mode-row">
+    <button class="sub-btn" id="btnPlayArena">ARENA SURVIVAL</button>
+    <button class="sub-btn" id="btnPlayBoss">BOSS RUSH</button>
+    <button class="sub-btn" id="btnPlayDojo">TRAINING DOJO</button>
+  </div>
+</div>
+
+<script type="module">
+import { loadAllAssets } from "./js/assets.js";
+import { CombatSystem } from "./js/combat.js";
+import { Player, GROUND_Y } from "./js/player.js";
+import { Enemy } from "./js/enemies.js";
+import { AudioEngine } from "./js/audio.js";
+import { ObstacleManager } from "./js/obstacles.js";
+import { WORLD_MAPS } from "./js/maps.js";
+import { VitaInput } from "./js/vita_input.js";
+import { loadProgress, saveProgress, computePlayerStats } from "./js/progression.js";
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const audio = new AudioEngine();
+const vita = new VitaInput();
+let prog = loadProgress();
+const obstacles = new ObstacleManager();
+const keysHeld = new Set(prog.keysHeld || []);
+const keys = {}, justPressed = {};
+
+// Bind all multi-touch buttons
+document.querySelectorAll("[data-tkey]").forEach(btn => {
+  const code = btn.dataset.tkey;
+  const dn = (e) => { e.preventDefault(); audio.ensureCtx(); audio.startMusic(); vita.setTouch(code, true); };
+  const up = (e) => { e.preventDefault(); vita.setTouch(code, false); };
+  btn.addEventListener("pointerdown", dn);
+  btn.addEventListener("pointerup", up);
+  btn.addEventListener("pointercancel", up);
+  btn.addEventListener("pointerleave", up);
+});
+
+// Virtual Analog Joystick Logic (smooth 360 drag -> left/right move + up/down climb)
+const joyBase = document.getElementById("joyBase");
+const joyKnob = document.getElementById("joyKnob");
+let joyPid = null;
+function updateJoy(cx, cy) {
+  const r = joyBase.getBoundingClientRect();
+  const maxR = 36;
+  let dx = cx - (r.left + r.width / 2);
+  let dy = cy - (r.top + r.height / 2);
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+  joyKnob.style.left = `${34 + dx}px`;
+  joyKnob.style.top = `${34 + dy}px`;
+  vita.setTouch("ArrowLeft",  dx < -12);
+  vita.setTouch("ArrowRight", dx > 12);
+  vita.setTouch("ArrowUp",    dy < -16);
+  vita.setTouch("ArrowDown",  dy > 16);
+}
+function resetJoy() {
+  joyPid = null;
+  joyKnob.style.left = "34px";
+  joyKnob.style.top = "34px";
+  ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].forEach(k => vita.setTouch(k, false));
+}
+joyBase.addEventListener("pointerdown", (e) => {
+  e.preventDefault(); audio.ensureCtx(); audio.startMusic();
+  joyPid = e.pointerId; joyBase.setPointerCapture?.(joyPid);
+  updateJoy(e.clientX, e.clientY);
+});
+joyBase.addEventListener("pointermove", (e) => { if (e.pointerId === joyPid) updateJoy(e.clientX, e.clientY); });
+joyBase.addEventListener("pointerup", (e) => { if (e.pointerId === joyPid) resetJoy(); });
+joyBase.addEventListener("pointercancel", (e) => { if (e.pointerId === joyPid) resetJoy(); });
+
+const LEVEL_LAYERS = {};
+["fjord", "village", "forest", "ice_cave", "valhalla"].forEach(b => {
+  ["far", "mid", "ground"].forEach(l => {
+    const im = new Image(); im.src = `assets/stage6/levels/${b}_${l}.png`; LEVEL_LAYERS[`${b}_${l}`] = im;
+  });
+});
+
+let images = {}, player, combat, enemies = [], stageIdx = 0, mode = "campaign", playing = false;
+let triggeredWaves = new Set(), pendingDoor = null, fadeAlpha = 0, waveTimer = 0, arenaWave = 1;
+
+function startPlay(m, st = 0, spawnX = 120) {
+  audio.ensureCtx(); audio.startMusic();
+  mode = m; stageIdx = m === "boss_rush" ? 4 : st;
+  triggeredWaves = new Set(); waveTimer = 0; arenaWave = 1;
+  player = new Player(spawnX, GROUND_Y);
+  player.applyStats(computePlayerStats(prog));
+  player.hp = player.maxHp;
+  player.onGoldPickup = (amt) => { prog.gold += amt; saveProgress(prog); audio.playGold(); };
+  combat = new CombatSystem();
+  obstacles.loadWorld(stageIdx);
+  if (m === "campaign") enemies = [];
+  else if (m === "arena") enemies = [new Enemy("raider_grunt", 340), new Enemy("wolf", 400)];
+  else if (m === "boss_rush") enemies = [new Enemy("frost_giant", 360)];
+  else enemies = [new Enemy("raider_grunt", 340), new Enemy("shield_wall", 420)];
+  playing = true;
+  document.getElementById("landing").classList.add("hidden");
+}
+
+document.getElementById("btnPlayCampaign").onclick = () => startPlay("campaign", prog.currentWorld || 0);
+document.getElementById("btnPlayArena").onclick = () => startPlay("arena");
+document.getElementById("btnPlayBoss").onclick = () => startPlay("boss_rush");
+document.getElementById("btnPlayDojo").onclick = () => startPlay("dojo");
+document.getElementById("btnPauseMob").onclick = () => {
+  playing = false;
+  document.getElementById("landing").classList.remove("hidden");
+};
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  vita.poll(keys, justPressed);
+
+  if (playing) {
+    if (justPressed["KeyJ"]) audio.playSwing();
+    if (justPressed["KeyH"] || justPressed["KeyU"] || justPressed["KeyI"]) audio.playSlam();
+    if (justPressed["KeyL"]) audio.playThrow();
+    if (justPressed["KeyK"]) audio.playBlock();
+
+    player.update(dt, keys, justPressed, enemies, combat);
+    if (mode === "dojo") player.hp = player.maxHp;
+    obstacles.update(dt, player, combat, keys, justPressed, keysHeld, (door) => {
+      pendingDoor = door; fadeAlpha = 0.02; audio.playClick();
+    });
+
+    if (pendingDoor) {
+      fadeAlpha = Math.min(1, fadeAlpha + dt * 2.8);
+      if (fadeAlpha >= 1) {
+        const d = pendingDoor; pendingDoor = null;
+        prog.currentWorld = d.toMap; prog.keysHeld = Array.from(keysHeld); saveProgress(prog);
+        startPlay("campaign", d.toMap, d.spawnX); fadeAlpha = 0.95;
+      }
+    } else if (fadeAlpha > 0) {
+      fadeAlpha = Math.max(0, fadeAlpha - dt * 2.5);
+    }
+
+    if (mode === "campaign") {
+      const mDef = WORLD_MAPS[stageIdx];
+      mDef.waves.forEach((w, wi) => {
+        if (!triggeredWaves.has(wi) && player.x >= w.triggerX) {
+          triggeredWaves.add(wi);
+          w.enemies.forEach((et, ei) => enemies.push(new Enemy(et, Math.min(mDef.worldW - 60, player.x + 160 + ei * 40))));
+        }
+      });
+    } else if (enemies.length === 0) {
+      waveTimer += dt;
+      if (waveTimer >= 1.0) {
+        waveTimer = 0;
+        if (mode === "arena") {
+          arenaWave++;
+          const pool = ["raider_grunt", "wolf", "shield_wall", "archer", "berserker", "draugr"];
+          enemies = Array.from({length: Math.min(5, 2 + arenaWave)}, (_, i) => new Enemy(pool[(arenaWave + i) % pool.length], 340 + i * 38));
+        } else if (mode === "boss_rush") {
+          enemies = [new Enemy("dragon_jarl", 360)];
+        } else {
+          enemies = [new Enemy("raider_grunt", 340), new Enemy("shield_wall", 420)];
+        }
+      }
+    }
+
+    for (const e of enemies) {
+      e.update(dt, player, combat);
+      e.y = GROUND_Y;
+      for (const b of obstacles.boats) {
+        if (e.x >= b.x + 10 && e.x <= b.x + b.w - 10) { e.y = b.y + 48; e.x += b.dx; }
+      }
+      for (const ob of obstacles.items) {
+        if (ob.kind === "stairs_right" && e.x >= ob.x && e.x <= ob.x + ob.w) e.y = GROUND_Y - ((e.x - ob.x) / ob.w) * 48;
+      }
+    }
+    enemies = enemies.filter(e => !e.removeReady);
+    combat.update(dt, player, enemies);
+    if (player.state === "dead") { playing = false; document.getElementById("landing").classList.remove("hidden"); }
+
+    const mapDef = WORLD_MAPS[stageIdx] || WORLD_MAPS[0];
+    const camX = Math.max(0, Math.min(mapDef.worldW - 320, Math.round(player.x - 130)));
+    const { sx, sy } = combat.getShakeOffset();
+    ctx.clearRect(0, 0, 320, 180);
+    ctx.save();
+    ctx.translate(sx, sy - 58);
+    ["far", "mid", "ground"].forEach((l, li) => {
+      const im = LEVEL_LAYERS[`${mapDef.biome}_${l}`];
+      const sp = li === 0 ? 0.12 : (li === 1 ? 0.35 : 1.0);
+      if (im && im.complete && im.naturalWidth) {
+        let ox = -Math.round(camX * sp) % 480; if (ox > 0) ox -= 480;
+        ctx.drawImage(im, ox, 0); ctx.drawImage(im, ox + 480, 0);
+      }
+    });
+    ctx.translate(-camX, 0);
+    obstacles.draw(ctx, player);
+    for (const e of enemies) e.draw(ctx, images);
+    player.draw(ctx, images);
+    combat.draw(ctx, images);
+    ctx.restore();
+
+    if (fadeAlpha > 0) { ctx.fillStyle = `rgba(14,13,18,${fadeAlpha})`; ctx.fillRect(0, 0, 320, 180); }
+    ctx.fillStyle = "#16151b"; ctx.fillRect(6, 6, 84, 7);
+    ctx.fillStyle = "#b8443a"; ctx.fillRect(7, 7, Math.round((player.hp / player.maxHp) * 82), 5);
+    ctx.font = "bold 8px monospace"; ctx.fillStyle = "#ece7df"; ctx.fillText(`HP ${player.hp}`, 94, 13);
+    ctx.fillStyle = "#daa848"; ctx.fillText(`${prog.gold}G`, 136, 13);
+  }
+
+  for (const k in justPressed) delete justPressed[k];
+  requestAnimationFrame(loop);
+}
+
+loadAllAssets().then((loaded) => { images = loaded; requestAnimationFrame(loop); });
+</script>
+</body>
+</html>

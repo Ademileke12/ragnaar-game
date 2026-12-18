@@ -1,0 +1,90 @@
+{
+  "palette": {
+    "CH1": "#2c2a30",
+    "CH2": "#4c4848",
+    "CH3": "#686464",
+    "SW": "#eef2f6",
+    "IG": "#b8c4d0",
+    "SB": "#7d8a98",
+    "SD": "#4e5a68",
+    "SK1": "#f2d6be",
+    "SK2": "#d9a988",
+    "SK3": "#b0785e",
+    "SK4": "#7d4e3d",
+    "FG1": "#597868",
+    "FG2": "#3b5447",
+    "RC1": "#8c3d3f",
+    "RC2": "#5c282b",
+    "LB1": "#8a624b",
+    "LB2": "#634132",
+    "LB3": "#422923",
+    "BR1": "#e6c26e",
+    "BR2": "#a8823c",
+    "FO1": "#ff8438",
+    "FO2": "#cc4b24",
+    "TB1": "#4b6b84",
+    "TB2": "#2f475c",
+    "BL1": "#d49c5e",
+    "BL2": "#9e6438",
+    "CY1": "#86e8f2",
+    "DM1": "#6ea672"
+  },
+  "frame_size": [
+    64,
+    64
+  ],
+  "anchor": [
+    32,
+    58
+  ],
+  "variants": {
+    "A": {
+      "label": "Option A: Highland Chieftain (Tartan & Horned Helm)",
+      "layers": [
+        "shadow",
+        "cape",
+        "boots",
+        "body",
+        "tunic",
+        "belt",
+        "bracers",
+        "head",
+        "beard",
+        "hair",
+        "helm"
+      ]
+    },
+    "B": {
+      "label": "Option B: Fjord Berserker (Broad Pelt & Auburn Beard)",
+      "layers": [
+        "shadow",
+        "cape",
+        "boots",
+        "body",
+        "tunic",
+        "belt",
+        "bracers",
+        "head",
+        "beard",
+        "hair",
+        "helm"
+      ]
+    },
+    "C": {
+      "label": "Option C: Iron Raider (Fjord Blue & Nasal Helm)",
+      "layers": [
+        "shadow",
+        "cape",
+        "boots",
+        "body",
+        "tunic",
+        "belt",
+        "bracers",
+        "head",
+        "beard",
+        "hair",
+        "helm"
+      ]
+    }
+  }
+}

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RAGNAAR — Stage 4: Progression &amp; Norse Armory</title>
+<style>
+  * { box-sizing: border-box; image-rendering: pixelated; }
+  body {
+    margin: 0; background: #141318; color: #ece7df;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 14px;
+  }
+  .topbar {
+    width: 960px; max-width: 100%; display: flex; justify-content: space-between;
+    align-items: center; margin-bottom: 8px; gap: 10px;
+  }
+  .topbar h1 { margin: 0; font-size: 16px; color: #daa848; letter-spacing: 1px; text-shadow: 2px 2px 0 #16151b; }
+  .px-btn {
+    background: #38333f; color: #ece7df;
+    border: 2px solid #16151b;
+    box-shadow: inset 2px 2px 0 #5b5466, inset -2px -2px 0 #25212a;
+    padding: 6px 12px; font-family: inherit; font-size: 12px; cursor: pointer; font-weight: bold;
+    text-transform: uppercase;
+  }
+  .px-btn:hover:not(:disabled) { background: #4a4252; color: #daa848; }
+  .px-btn.active, .px-btn.gold {
+    background: #5b4322; color: #daa848;
+    box-shadow: inset 2px 2px 0 #a37838, inset -2px -2px 0 #382814;
+  }
+  .px-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .frame {
+    position: relative;
+    border: 4px solid #16151b;
+    box-shadow: 0 0 0 2px #5b5466, 0 14px 40px rgba(0,0,0,0.75);
+    background: #1d1c24; padding: 6px;
+  }
+  canvas#game {
+    display: block; width: 944px; height: 531px; max-width: 100%;
+    image-rendering: pixelated; image-rendering: crisp-edges; background: #232833;
+  }
+  /* Norse Pixel Armory Overlay */
+  .shop-overlay {
+    display: none; position: absolute; inset: 10px;
+    background: #1e1b22;
+    border: 3px solid #daa848;
+    box-shadow: inset 0 0 0 3px #141318, inset 0 0 0 5px #4a3a26;
+    padding: 14px; flex-direction: column; gap: 10px;
+  }
+  .shop-overlay.open { display: flex; }
+  .shop-head {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2px solid #3c3645; padding-bottom: 8px; flex-wrap: wrap; gap: 8px;
+  }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .armory-body {
+    display: grid; grid-template-columns: 230px 1fr; gap: 14px; flex: 1; min-height: 0;
+  }
+  .hero-pane {
+    background: #16141a;
+    border: 2px solid #4a4354;
+    box-shadow: inset 2px 2px 0 #0e0d11;
+    padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  canvas#heroPreview {
+    width: 180px; height: 180px;
+    background: #2b3240;
+    border: 2px solid #5b5466;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+  }
+  .stat-list {
+    width: 100%; font-size: 11px; display: flex; flex-direction: column; gap: 4px;
+    background: #1e1b22; border: 1px solid #3c3645; padding: 8px;
+  }
+  .stat-row { display: flex; justify-content: space-between; }
+  .items-pane {
+    overflow-y: auto; padding-right: 4px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px;
+    align-content: start;
+  }
+  .item-card {
+    background: #26222c;
+    border: 2px solid #16151b;
+    box-shadow: inset 2px 2px 0 #3a3444, inset -2px -2px 0 #1b1820;
+    padding: 8px; display: flex; gap: 10px; align-items: center;
+  }
+  .item-card.equipped {
+    border-color: #daa848;
+    box-shadow: inset 2px 2px 0 #5b4322, inset -2px -2px 0 #2e2212;
+  }
+  .icon-box {
+    width: 56px; height: 56px; flex-shrink: 0;
+    background: #16141a; border: 2px solid #3c3645;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .icon-box img { width: 44px; height: 44px; image-rendering: pixelated; }
+  .item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+  .rarity-common { color: #ece7df; }
+  .rarity-rare { color: #54d2e0; }
+  .rarity-epic { color: #de6c30; }
+  .rarity-legendary { color: #daa848; }
+  .diff-pos { color: #66bb6a; }
+  .diff-neg { color: #ef5350; }
+  .controls {
+    margin-top: 8px; display: flex; flex-wrap: wrap; gap: 12px;
+    font-size: 12px; color: #a6a1ad; justify-content: center;
+  }
+  .controls strong { color: #daa848; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>RAGNAAR — NORSE FORGE &amp; ARMORY (STAGE 4)</h1>
+  <div style="display:flex; gap:8px; align-items:center;">
+    <span id="topGold" style="color:#daa848; font-weight:bold; font-size:13px;">GOLD: 0</span>
+    <button class="px-btn gold" id="btnToggleShop">FORGE / ARMORY (E)</button>
+    <button class="px-btn" id="btnResetSave">RESET SAVE</button>
+  </div>
+</div>
+
+<div class="frame">
+  <canvas id="game" width="480" height="270"></canvas>
+  <div class="shop-overlay" id="shopOverlay">
+    <div class="shop-head">
+      <div class="tabs">
+        <button class="px-btn active" id="tabUpgrades">UPGRADES</button>
+        <button class="px-btn" id="tabWeapons">WEAPONS</button>
+        <button class="px-btn" id="tabClothing">CLOTHING</button>
+        <button class="px-btn" id="tabHelmets">HELMETS</button>
+        <button class="px-btn" id="tabShields">SHIELDS</button>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <span id="shopGold" style="color:#daa848; font-weight:bold; font-size:13px;">GOLD: 0</span>
+        <button class="px-btn gold" id="btnCloseShop">RESUME (E)</button>
+      </div>
+    </div>
+
+    <div class="armory-body">
+      <div class="hero-pane">
+        <div style="font-size:11px; color:#daa848; font-weight:bold;">RAGNAAR LOADOUT</div>
+        <canvas id="heroPreview" width="64" height="64"></canvas>
+        <div class="stat-list" id="shopStatsBar"></div>
+      </div>
+      <div class="items-pane" id="shopGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <span><strong>A/D or Arrows:</strong> Move</span>
+  <span><strong>Space/W:</strong> Jump</span>
+  <span><strong>J:</strong> 3-Hit X-Axe Combo</span>
+  <span><strong>H:</strong> Lightning Slam</span>
+  <span><strong>K (+J):</strong> Block / Bash</span>
+  <span><strong>L:</strong> Pickaxe Throw/Recall</span>
+  <span><strong>Shift:</strong> Dodge Roll</span>
+  <span><strong>E:</strong> Open Forge / Armory</span>
+  <span><strong>R:</strong> Restart Wave</span>
+</div>
+
+<script type="module">
+import { loadAllAssets } from "./js/assets.js";
+import { CombatSystem } from "./js/combat.js";
+import { Player, GROUND_Y, WORLD_W } from "./js/player.js";
+import { Enemy } from "./js/enemies.js";
+import {
+  UPGRADE_DEFS, SHOP_GEAR, loadProgress, saveProgress, defaultProgress,
+  getUpgradeCost, computePlayerStats
+} from "./js/progression.js";
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const heroCanvas = document.getElementById("heroPreview");
+const heroCtx = heroCanvas.getContext("2d");
+heroCtx.imageSmoothingEnabled = false;
+
+const WAVES = [
+  ["raider_grunt", "wolf"],
+  ["raider_grunt", "shield_wall", "archer"],
+  ["berserker", "draugr", "archer"],
+  ["frost_giant"],
+  ["berserker", "shield_wall", "dragon_jarl"],
+];
+
+const keys = {};
+const justPressed = {};
+window.addEventListener("keydown", (e) => {
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+  if (!keys[e.code]) {
+    justPressed[e.code] = true;
+    if (e.key === "Shift") justPressed["ShiftLeft"] = true;
+  }
+  keys[e.code] = true;
+});
+window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+let images = {};
+let prog = loadProgress();
+let player, combat, enemies, waveIdx, waveClearTimer, gameWon;
+let shopOpen = false;
+let activeTab = "upgrades";
+
+const layerCache = {};
+function getLayerImg(src) {
+  if (!layerCache[src]) {
+    const im = new Image();
+    im.src = src;
+    layerCache[src] = im;
+  }
+  return layerCache[src];
+}
+
+const shopOverlay = document.getElementById("shopOverlay");
+const shopGrid = document.getElementById("shopGrid");
+
+function syncStats() {
+  const st = computePlayerStats(prog);
+  player.applyStats(st);
+  player.gold = prog.gold;
+  document.getElementById("topGold").textContent = `GOLD: ${prog.gold}`;
+  document.getElementById("shopGold").textContent = `GOLD: ${prog.gold}`;
+  document.getElementById("shopStatsBar").innerHTML = `
+    <div class="stat-row"><span>MAX HP</span><strong style="color:#ece7df">${st.maxHp}</strong></div>
+    <div class="stat-row"><span>STAMINA</span><strong style="color:#daa848">${st.maxStamina}</strong></div>
+    <div class="stat-row"><span>AXE DMG</span><strong style="color:#de6c30">${st.weaponDmg}</strong></div>
+    <div class="stat-row"><span>PICKAXE</span><strong style="color:#54d2e0">${st.pickaxeDmg}</strong></div>
+    <div class="stat-row"><span>DEFENSE</span><strong style="color:#66bb6a">${st.defense}</strong></div>
+    <div class="stat-row"><span>SHIELD BLK</span><strong style="color:#54d2e0">${Math.round(st.blockMitigation * 100)}%</strong></div>
+  `;
+}
+
+function renderShop() {
+  syncStats();
+  shopGrid.innerHTML = "";
+  if (activeTab === "upgrades") {
+    Object.entries(UPGRADE_DEFS).forEach(([key, def]) => {
+      const lvl = prog.upgrades[key] || 0;
+      const maxed = lvl >= def.maxLvl;
+      const cost = getUpgradeCost(prog, key);
+      const card = document.createElement("div");
+      card.className = "item-card";
+      card.innerHTML = `
+        <div class="icon-box"><img src="assets/stage4/ui/icons/upg_${key}.png" alt="${key}" /></div>
+        <div class="item-info">
+          <strong style="color:#daa848">${def.name}</strong>
+          <span>LVL ${lvl}/${def.maxLvl} (${def.perLvl})</span>
+          <button class="px-btn" ${maxed || prog.gold < cost ? "disabled" : ""}>
+            ${maxed ? "MAXED" : `UPGRADE (${cost}G)`}
+          </button>
+        </div>
+      `;
+      card.querySelector("button").onclick = () => {
+        if (maxed || prog.gold < cost) return;
+        prog.gold -= cost;
+        prog.upgrades[key] = lvl + 1;
+        saveProgress(prog);
+        renderShop();
+      };
+      shopGrid.appendChild(card);
+    });
+    return;
+  }
+
+  const cat = activeTab;
+  const list = SHOP_GEAR[cat];
+  const curId = prog.equipped[cat];
+  const curItem = list.find(i => i.id === curId) || list[0];
+
+  list.forEach((item) => {
+    const owned = prog.owned[cat].includes(item.id);
+    const equipped = curId === item.id;
+    let cmpHtml = "";
+    if (item.dmg !== undefined) {
+      const d = item.dmg - curItem.dmg;
+      cmpHtml = `DMG: ${item.dmg} <span class="${d >= 0 ? "diff-pos" : "diff-neg"}">(${d >= 0 ? "+" : ""}${d})</span>`;
+    } else if (item.blk !== undefined) {
+      const d = Math.round((item.blk - curItem.blk) * 100);
+      cmpHtml = `BLK: +${Math.round(item.blk * 100)}% <span class="${d >= 0 ? "diff-pos" : "diff-neg"}">(${d >= 0 ? "+" : ""}${d}%)</span>`;
+    } else {
+      const dd = item.def - curItem.def;
+      const dh = item.hp - curItem.hp;
+      cmpHtml = `DEF ${item.def} (<span class="${dd >= 0 ? "diff-pos" : "diff-neg"}">${dd >= 0 ? "+" : ""}${dd}</span>) | HP +${item.hp} (<span class="${dh >= 0 ? "diff-pos" : "diff-neg"}">${dh >= 0 ? "+" : ""}${dh}</span>)`;
+    }
+
+    const card = document.createElement("div");
+    card.className = `item-card ${equipped ? "equipped" : ""}`;
+    card.innerHTML = `
+      <div class="icon-box"><img src="assets/stage4/ui/icons/${cat}_${item.id}.png" alt="${item.name}" /></div>
+      <div class="item-info">
+        <strong class="rarity-${item.rarity}">${item.name}</strong>
+        <span class="rarity-${item.rarity}" style="font-size:10px;">[${item.rarity.toUpperCase()}]</span>
+        <span>${cmpHtml}</span>
+        <button class="px-btn ${equipped ? "gold" : ""}" ${equipped || (!owned && prog.gold < item.cost) ? "disabled" : ""}>
+          ${equipped ? "EQUIPPED" : (owned ? "EQUIP" : `BUY (${item.cost}G)`)}
+        </button>
+      </div>
+    `;
+    card.querySelector("button").onclick = () => {
+      if (equipped) return;
+      if (!owned) {
+        if (prog.gold < item.cost) return;
+        prog.gold -= item.cost;
+        prog.owned[cat].push(item.id);
+      }
+      prog.equipped[cat] = item.id;
+      saveProgress(prog);
+      renderShop();
+    };
+    shopGrid.appendChild(card);
+  });
+}
+
+function toggleShop() {
+  shopOpen = !shopOpen;
+  shopOverlay.classList.toggle("open", shopOpen);
+  if (shopOpen) renderShop();
+}
+
+document.getElementById("btnToggleShop").onclick = toggleShop;
+document.getElementById("btnCloseShop").onclick = toggleShop;
+document.getElementById("btnResetSave").onclick = () => {
+  prog = defaultProgress();
+  saveProgress(prog);
+  resetGame();
+  if (shopOpen) renderShop();
+};
+
+[["tabUpgrades", "upgrades"], ["tabWeapons", "weapons"], ["tabClothing", "clothing"], ["tabHelmets", "helmets"], ["tabShields", "shields"]]
+  .forEach(([id, tab]) => {
+    document.getElementById(id).onclick = () => {
+      activeTab = tab;
+      document.querySelectorAll(".tabs .px-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      renderShop();
+    };
+  });
+
+function spawnWave(idx) {
+  const list = WAVES[idx];
+  enemies = list.map((type, i) => {
+    const side = i % 2 === 0 ? 1 : -1;
+    const x = side > 0 ? 360 + i * 32 : 90 - i * 22;
+    return new Enemy(type, Math.max(40, Math.min(WORLD_W - 40, x)));
+  });
+}
+
+function resetGame() {
+  player = new Player(120, GROUND_Y);
+  player.onGoldPickup = (amt) => {
+    prog.gold += amt;
+    saveProgress(prog);
+    document.getElementById("topGold").textContent = `GOLD: ${prog.gold}`;
+  };
+  syncStats();
+  player.hp = player.maxHp;
+  combat = new CombatSystem();
+  waveIdx = 0;
+  waveClearTimer = 0;
+  gameWon = false;
+  spawnWave(0);
+}
+
+function drawBackground() {
+  ctx.fillStyle = "#58677a";
+  ctx.fillRect(0, 0, WORLD_W, GROUND_Y);
+  const bands = ["#232833", "#2b3240", "#3a4556", "#58677a"];
+  bands.forEach((c, i) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(0, i * 52, WORLD_W, 52);
+  });
+  ctx.fillStyle = "#2b313c";
+  [[0,208,90,110,180,208],[140,208,250,90,350,208],[300,208,410,105,480,208]].forEach(([x0,y0,x1,y1,x2,y2]) => {
+    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.lineTo(x2,y2); ctx.fill();
+  });
+  ctx.fillStyle = "#8a95a3";
+  ctx.fillRect(0, GROUND_Y - 4, WORLD_W, 6);
+  ctx.fillStyle = "#353944";
+  ctx.fillRect(0, GROUND_Y + 2, WORLD_W, 270 - GROUND_Y);
+  ctx.fillStyle = "#4c5261";
+  for (let x = 0; x < WORLD_W; x += 24) ctx.fillRect(x + 4, GROUND_Y + 8, 12, 4);
+}
+
+function drawHUD() {
+  ctx.fillStyle = "#16151b";
+  ctx.fillRect(10, 10, 124, 10);
+  ctx.fillStyle = "#b8443a";
+  ctx.fillRect(12, 12, Math.round((player.hp / player.maxHp) * 120), 6);
+
+  ctx.fillStyle = "#16151b";
+  ctx.fillRect(10, 23, 94, 7);
+  ctx.fillStyle = "#daa848";
+  ctx.fillRect(12, 25, Math.round((player.stamina / player.maxStamina) * 90), 3);
+
+  ctx.font = "bold 9px monospace";
+  ctx.fillStyle = "#ece7df";
+  ctx.fillText(`HP ${player.hp}/${player.maxHp}`, 140, 18);
+  ctx.fillStyle = "#daa848";
+  ctx.fillText(`GOLD: ${prog.gold}`, 140, 28);
+  ctx.fillStyle = player.hasPickaxe ? "#54d2e0" : "#de6c30";
+  ctx.fillText(player.hasPickaxe ? "PICKAXE: READY (L)" : "PICKAXE: OUT (L)", 10, 42);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#ece7df";
+  ctx.fillText(`WAVE ${waveIdx + 1}/${WAVES.length} | E: FORGE`, WORLD_W - 10, 18);
+  ctx.textAlign = "left";
+}
+
+function drawArmoryHero(now) {
+  if (!shopOpen || !images.ragnaar_idle) return;
+  const fi = Math.floor((now / 135) % 6);
+  heroCtx.clearRect(0, 0, 64, 64);
+  heroCtx.drawImage(images.ragnaar_idle, fi * 64, 0, 64, 64, 0, 0, 64, 64);
+
+  const cImg = getLayerImg(`assets/stage2/layers/clothing/clothing_${prog.equipped.clothing}_idle_sheet.png`);
+  const hImg = getLayerImg(`assets/stage2/layers/helmets/helmet_${prog.equipped.helmets}_idle_sheet.png`);
+  const wImg = getLayerImg(`assets/stage2/layers/weapons/weapon_${prog.equipped.weapons}_idle_sheet.png`);
+  const sImg = getLayerImg(`assets/stage2/layers/shields/shield_${prog.equipped.shields}_idle_sheet.png`);
+
+  if (cImg.complete && cImg.naturalWidth) heroCtx.drawImage(cImg, fi * 64, 0, 64, 64, 0, 0, 64, 64);
+  if (hImg.complete && hImg.naturalWidth) heroCtx.drawImage(hImg, fi * 64, 0, 64, 64, 0, 0, 64, 64);
+  if (wImg.complete && wImg.naturalWidth) heroCtx.drawImage(wImg, fi * 64, 0, 64, 64, 0, 0, 64, 64);
+  if (sImg.complete && sImg.naturalWidth) heroCtx.drawImage(sImg, fi * 64, 0, 64, 64, 0, 0, 64, 64);
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  if (justPressed["KeyE"]) toggleShop();
+  if (justPressed["KeyR"] && !shopOpen) resetGame();
+
+  if (!shopOpen) {
+    player.update(dt, keys, justPressed, enemies, combat);
+    for (const e of enemies) e.update(dt, player, combat);
+    enemies = enemies.filter(e => !e.removeReady);
+    combat.update(dt, player, enemies);
+
+    if (!gameWon && enemies.length === 0 && player.state !== "dead") {
+      waveClearTimer += dt;
+      if (waveClearTimer >= 1.2) {
+        waveClearTimer = 0;
+        if (waveIdx + 1 < WAVES.length) {
+          waveIdx++;
+          prog.bestWave = Math.max(prog.bestWave, waveIdx + 1);
+          saveProgress(prog);
+          spawnWave(waveIdx);
+        } else {
+          gameWon = true;
+        }
+      }
+    }
+  } else {
+    drawArmoryHero(now);
+  }
+
+  for (const k in justPressed) delete justPressed[k];
+
+  ctx.clearRect(0, 0, WORLD_W, 270);
+  const { sx, sy } = combat.getShakeOffset();
+  ctx.save();
+  ctx.translate(sx, sy);
+  drawBackground();
+  for (const e of enemies) e.draw(ctx, images);
+  player.draw(ctx, images);
+  combat.draw(ctx, images);
+  ctx.restore();
+  drawHUD();
+
+  requestAnimationFrame(loop);
+}
+
+loadAllAssets().then((loaded) => {
+  images = loaded;
+  resetGame();
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>

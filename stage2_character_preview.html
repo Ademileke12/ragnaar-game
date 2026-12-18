@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RAGNAAR — Stage 2: Equipment &amp; Customization Preview</title>
+<style>
+  :root {
+    --bg: #1e1d24;
+    --panel: #2b2933;
+    --border: #4a4756;
+    --text: #ece7df;
+    --muted: #a6a1ad;
+    --gold: #daa848;
+    --cyan: #54d2e0;
+    --orange: #de6c30;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--bg); color: var(--text);
+    display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 20px;
+  }
+  .wrap {
+    display: grid; grid-template-columns: 340px 1fr; gap: 20px;
+    max-width: 980px; width: 100%;
+    background: var(--panel); border: 2px solid var(--border); padding: 20px;
+  }
+  .stage-box {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    background: #16151b; border: 2px solid var(--border); padding: 16px;
+  }
+  canvas {
+    width: 256px; height: 256px;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+    background: #7e7e7e; border: 2px solid #3c3a46;
+  }
+  .rarity-badge {
+    padding: 4px 10px; font-size: 12px; font-weight: bold; text-transform: uppercase;
+    border: 1px solid currentColor;
+  }
+  .controls { display: flex; flex-direction: column; gap: 12px; }
+  h1 { margin: 0 0 4px; font-size: 18px; color: var(--gold); letter-spacing: 1px; }
+  .sub { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .row { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 10px; }
+  label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  select, button {
+    background: #16151b; color: var(--text); border: 1px solid var(--border);
+    padding: 7px 10px; font-family: inherit; font-size: 13px; cursor: pointer;
+  }
+  select:focus, button:hover { border-color: var(--gold); outline: none; }
+  .stats {
+    display: flex; gap: 14px; font-size: 12px; padding: 8px 10px;
+    background: #16151b; border: 1px solid var(--border);
+  }
+  .stats span strong { color: var(--gold); }
+  pre {
+    margin: 0; background: #121116; border: 1px solid var(--border);
+    padding: 10px; font-size: 11px; color: #c8e6c9; overflow-x: auto;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage-box">
+    <canvas id="preview" width="64" height="64"></canvas>
+    <div id="rarityBadge" class="rarity-badge">COMMON</div>
+    <div class="stats" id="statsBar"></div>
+  </div>
+  <div class="controls">
+    <div>
+      <h1>RAGNAAR — STAGE 2 LOADOUT</h1>
+      <div class="sub">Toggle modular 64x64 pixel layers live on animated idle Ragnaar</div>
+    </div>
+    <div class="row"><label>Clothing</label><select id="selClothing"></select></div>
+    <div class="row"><label>Helmet</label><select id="selHelmet"></select></div>
+    <div class="row"><label>Weapon</label><select id="selWeapon"></select></div>
+    <div class="row"><label>Shield</label><select id="selShield"></select></div>
+    <div class="row"><label>Rarity Tier</label><select id="selRarity"></select></div>
+    <div class="row">
+      <label>Export</label>
+      <button id="btnCopy">Copy Loadout JSON</button>
+    </div>
+    <pre id="jsonOut"></pre>
+  </div>
+</div>
+
+<script>
+const RARITY_CFG = {
+  common:    { label: "Common",    mult: 1.0,  color: "#ece7df", glow: null },
+  rare:      { label: "Rare",      mult: 1.25, color: "#54d2e0", glow: "drop-shadow(0 0 2px #54d2e0)" },
+  epic:      { label: "Epic",      mult: 1.55, color: "#de6c30", glow: "drop-shadow(0 0 2px #de6c30)" },
+  legendary: { label: "Legendary", mult: 2.0,  color: "#daa848", glow: "drop-shadow(0 0 3px #daa848)" },
+};
+
+const WEAPONS = {
+  wooden_club:   ["Wooden Club", 8],
+  iron_axe:      ["Iron Axe", 12],
+  bearded_axe:   ["Bearded Axe", 16],
+  short_sword:   ["Short Sword", 11],
+  longsword:     ["Longsword", 18],
+  war_hammer:    ["War Hammer", 22],
+  spear:         ["Norse Spear", 15],
+  pickaxe_wood:  ["Wood Pickaxe", 9],
+  pickaxe_iron:  ["Iron Pickaxe", 14],
+  pickaxe_steel: ["Steel Pickaxe", 19],
+  pickaxe_runic: ["Runic Pickaxe", 26],
+};
+
+const CLOTHING = {
+  rags: "Peasant Rags",
+  leather_tunic: "Leather Tunic",
+  wool_fur_cloak: "Wool & Fur Cloak",
+  chainmail: "Norse Chainmail",
+  scale_shirt: "Iron Scale Shirt",
+  berserker_bear_pelt: "Berserker Bear-Pelt",
+};
+
+const HELMETS = {
+  bare: "Bare Head",
+  leather_cap: "Leather Cap",
+  horned: "Horned Helm",
+  nasal_helm: "Nasal Helm",
+  full_viking_helm: "Full Viking Helm",
+};
+
+const SHIELDS = {
+  none: "No Shield",
+  wooden_round: "Wooden Round Shield",
+  painted_raven: "Painted Raven Shield",
+  painted_sun: "Painted Sun Shield",
+  painted_dragon: "Painted Dragon Shield",
+  iron_rimmed: "Iron-Rimmed Shield",
+  runic: "Runic Shield",
+};
+
+function fillSelect(el, map, def) {
+  Object.entries(map).forEach(([k, v]) => {
+    const opt = document.createElement("option");
+    opt.value = k;
+    opt.textContent = Array.isArray(v) ? v[0] : (v.label || v);
+    if (k === def) opt.selected = true;
+    el.appendChild(opt);
+  });
+}
+
+const selC = document.getElementById("selClothing");
+const selH = document.getElementById("selHelmet");
+const selW = document.getElementById("selWeapon");
+const selS = document.getElementById("selShield");
+const selR = document.getElementById("selRarity");
+
+fillSelect(selC, CLOTHING, "berserker_bear_pelt");
+fillSelect(selH, HELMETS, "full_viking_helm");
+fillSelect(selW, WEAPONS, "bearded_axe");
+fillSelect(selS, SHIELDS, "runic");
+fillSelect(selR, RARITY_CFG, "legendary");
+
+const cache = {};
+function loadImg(src) {
+  if (!cache[src]) {
+    const img = new Image();
+    img.src = src;
+    cache[src] = img;
+  }
+  return cache[src];
+}
+
+const baseIdle = loadImg("assets/stage1/sheets/ragnaar_idle_sheet.png");
+
+function currentLoadout() {
+  const r = selR.value;
+  return {
+    character: "ragnaar_option_a",
+    equipped: {
+      clothing: { id: selC.value, rarity: r },
+      helmet:   { id: selH.value, rarity: r },
+      weapon:   { id: selW.value, rarity: r },
+      shield:   { id: selS.value, rarity: r },
+    },
+  };
+}
+
+function updateUI() {
+  const r = RARITY_CFG[selR.value];
+  const dmg = Math.round(WEAPONS[selW.value][1] * r.mult);
+  const badge = document.getElementById("rarityBadge");
+  badge.textContent = r.label;
+  badge.style.color = r.color;
+  document.getElementById("statsBar").innerHTML =
+    `<span>DMG: <strong>${dmg}</strong></span>` +
+    `<span>MULT: <strong>${r.mult}x</strong></span>` +
+    `<span>SHIELD: <strong>${selS.value === "none" ? "0" : Math.round(25 * r.mult)}</strong></span>`;
+  document.getElementById("jsonOut").textContent = JSON.stringify(currentLoadout(), null, 2);
+}
+
+[selC, selH, selW, selS, selR].forEach(el => el.addEventListener("change", updateUI));
+document.getElementById("btnCopy").addEventListener("click", () => {
+  navigator.clipboard?.writeText(document.getElementById("jsonOut").textContent);
+});
+updateUI();
+
+const ctx = document.getElementById("preview").getContext("2d");
+ctx.imageSmoothingEnabled = false;
+let frame = 0;
+setInterval(() => {
+  frame = (frame + 1) % 6;
+  ctx.clearRect(0, 0, 64, 64);
+  if (baseIdle.complete) {
+    ctx.drawImage(baseIdle, frame * 64, 0, 64, 64, 0, 0, 64, 64);
+  }
+  const cImg = loadImg(`assets/stage2/layers/clothing/clothing_${selC.value}_idle_sheet.png`);
+  const hImg = loadImg(`assets/stage2/layers/helmets/helmet_${selH.value}_idle_sheet.png`);
+  const wImg = loadImg(`assets/stage2/layers/weapons/weapon_${selW.value}_idle_sheet.png`);
+  const sImg = loadImg(`assets/stage2/layers/shields/shield_${selS.value}_idle_sheet.png`);
+
+  if (cImg.complete) ctx.drawImage(cImg, frame * 64, 0, 64, 64, 0, 0, 64, 64);
+  if (hImg.complete) ctx.drawImage(hImg, frame * 64, 0, 64, 64, 0, 0, 64, 64);
+
+  const glow = RARITY_CFG[selR.value].glow;
+  ctx.save();
+  if (glow) ctx.filter = glow;
+  if (wImg.complete) ctx.drawImage(wImg, frame * 64, 0, 64, 64, 0, 0, 64, 64);
+  if (sImg.complete) ctx.drawImage(sImg, frame * 64, 0, 64, 64, 0, 0, 64, 64);
+  ctx.restore();
+}, 125);
+</script>
+</body>
+</html>

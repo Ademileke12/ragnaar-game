@@ -1,0 +1,661 @@
+{
+  "palette": {
+    "CH1": "#2c2a30",
+    "CH2": "#4c4848",
+    "CH3": "#686464",
+    "SW": "#eef2f6",
+    "IG": "#b8c4d0",
+    "SB": "#7d8a98",
+    "SD": "#4e5a68",
+    "SK1": "#f2d6be",
+    "SK2": "#d9a988",
+    "SK3": "#b0785e",
+    "SK4": "#7d4e3d",
+    "FG1": "#597868",
+    "FG2": "#3b5447",
+    "RC1": "#8c3d3f",
+    "RC2": "#5c282b",
+    "LB1": "#8a624b",
+    "LB2": "#634132",
+    "LB3": "#422923",
+    "BR1": "#e6c26e",
+    "BR2": "#a8823c",
+    "FO1": "#ff8438",
+    "FO2": "#cc4b24",
+    "TB1": "#4b6b84",
+    "TB2": "#2f475c",
+    "BL1": "#d49c5e",
+    "BL2": "#9e6438",
+    "CY1": "#86e8f2",
+    "DM1": "#6ea672"
+  },
+  "sheets": {
+    "ragnaar_idle_sheet": {
+      "file": "sheets/ragnaar_idle_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 6,
+      "fps": 8,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "ragnaar_walk_sheet": {
+      "file": "sheets/ragnaar_walk_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 8,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "ragnaar_run_sheet": {
+      "file": "sheets/ragnaar_run_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 8,
+      "fps": 12,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "ragnaar_jump_fall_land_sheet": {
+      "file": "sheets/ragnaar_jump_fall_land_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 6,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "ragnaar_light_combo_sheet": {
+      "file": "sheets/ragnaar_light_combo_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 9,
+      "fps": 12,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "ragnaar_heavy_slam_sheet": {
+      "file": "sheets/ragnaar_heavy_slam_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "ragnaar_block_bash_sheet": {
+      "file": "sheets/ragnaar_block_bash_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "ragnaar_pickaxe_throw_sheet": {
+      "file": "sheets/ragnaar_pickaxe_throw_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "ragnaar_pickaxe_projectile_sheet": {
+      "file": "sheets/ragnaar_pickaxe_projectile_sheet.png",
+      "frame_width": 24,
+      "frame_height": 24,
+      "frames": 4,
+      "fps": 12,
+      "anchor": [
+        12,
+        12
+      ]
+    },
+    "ragnaar_hurt_death_victory_sheet": {
+      "file": "sheets/ragnaar_hurt_death_victory_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 6,
+      "fps": 8,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "ragnaar_dodge_roll_sheet": {
+      "file": "sheets/ragnaar_dodge_roll_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 6,
+      "fps": 12,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_raider_grunt_idle_sheet": {
+      "file": "sheets/enemy_raider_grunt_idle_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_raider_grunt_walk_sheet": {
+      "file": "sheets/enemy_raider_grunt_walk_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_raider_grunt_attack_sheet": {
+      "file": "sheets/enemy_raider_grunt_attack_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 3,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_raider_grunt_hurt_sheet": {
+      "file": "sheets/enemy_raider_grunt_hurt_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 2,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_raider_grunt_death_sheet": {
+      "file": "sheets/enemy_raider_grunt_death_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_shield_wall_idle_sheet": {
+      "file": "sheets/enemy_shield_wall_idle_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_shield_wall_walk_sheet": {
+      "file": "sheets/enemy_shield_wall_walk_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_shield_wall_attack_sheet": {
+      "file": "sheets/enemy_shield_wall_attack_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 3,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_shield_wall_hurt_sheet": {
+      "file": "sheets/enemy_shield_wall_hurt_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 2,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_shield_wall_death_sheet": {
+      "file": "sheets/enemy_shield_wall_death_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_archer_idle_sheet": {
+      "file": "sheets/enemy_archer_idle_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_archer_walk_sheet": {
+      "file": "sheets/enemy_archer_walk_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_archer_attack_sheet": {
+      "file": "sheets/enemy_archer_attack_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 3,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_archer_hurt_sheet": {
+      "file": "sheets/enemy_archer_hurt_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 2,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_archer_death_sheet": {
+      "file": "sheets/enemy_archer_death_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_berserker_idle_sheet": {
+      "file": "sheets/enemy_berserker_idle_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_berserker_walk_sheet": {
+      "file": "sheets/enemy_berserker_walk_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_berserker_attack_sheet": {
+      "file": "sheets/enemy_berserker_attack_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 3,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_berserker_hurt_sheet": {
+      "file": "sheets/enemy_berserker_hurt_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 2,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_berserker_death_sheet": {
+      "file": "sheets/enemy_berserker_death_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_draugr_idle_sheet": {
+      "file": "sheets/enemy_draugr_idle_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_draugr_walk_sheet": {
+      "file": "sheets/enemy_draugr_walk_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_draugr_attack_sheet": {
+      "file": "sheets/enemy_draugr_attack_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 3,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_draugr_hurt_sheet": {
+      "file": "sheets/enemy_draugr_hurt_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 2,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_draugr_death_sheet": {
+      "file": "sheets/enemy_draugr_death_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_wolf_idle_sheet": {
+      "file": "sheets/enemy_wolf_idle_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_wolf_walk_sheet": {
+      "file": "sheets/enemy_wolf_walk_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_wolf_attack_sheet": {
+      "file": "sheets/enemy_wolf_attack_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 3,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_wolf_hurt_sheet": {
+      "file": "sheets/enemy_wolf_hurt_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 2,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "enemy_wolf_death_sheet": {
+      "file": "sheets/enemy_wolf_death_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        32,
+        58
+      ]
+    },
+    "boss_frost_giant_idle_sheet": {
+      "file": "sheets/boss_frost_giant_idle_sheet.png",
+      "frame_width": 128,
+      "frame_height": 128,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        64,
+        116
+      ]
+    },
+    "boss_frost_giant_walk_sheet": {
+      "file": "sheets/boss_frost_giant_walk_sheet.png",
+      "frame_width": 128,
+      "frame_height": 128,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        64,
+        116
+      ]
+    },
+    "boss_frost_giant_attack_sheet": {
+      "file": "sheets/boss_frost_giant_attack_sheet.png",
+      "frame_width": 128,
+      "frame_height": 128,
+      "frames": 3,
+      "fps": 10,
+      "anchor": [
+        64,
+        116
+      ]
+    },
+    "boss_frost_giant_hurt_sheet": {
+      "file": "sheets/boss_frost_giant_hurt_sheet.png",
+      "frame_width": 128,
+      "frame_height": 128,
+      "frames": 2,
+      "fps": 10,
+      "anchor": [
+        64,
+        116
+      ]
+    },
+    "boss_frost_giant_death_sheet": {
+      "file": "sheets/boss_frost_giant_death_sheet.png",
+      "frame_width": 128,
+      "frame_height": 128,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        64,
+        116
+      ]
+    },
+    "boss_dragon_jarl_idle_sheet": {
+      "file": "sheets/boss_dragon_jarl_idle_sheet.png",
+      "frame_width": 128,
+      "frame_height": 128,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        64,
+        116
+      ]
+    },
+    "boss_dragon_jarl_walk_sheet": {
+      "file": "sheets/boss_dragon_jarl_walk_sheet.png",
+      "frame_width": 128,
+      "frame_height": 128,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        64,
+        116
+      ]
+    },
+    "boss_dragon_jarl_attack_sheet": {
+      "file": "sheets/boss_dragon_jarl_attack_sheet.png",
+      "frame_width": 128,
+      "frame_height": 128,
+      "frames": 3,
+      "fps": 10,
+      "anchor": [
+        64,
+        116
+      ]
+    },
+    "boss_dragon_jarl_hurt_sheet": {
+      "file": "sheets/boss_dragon_jarl_hurt_sheet.png",
+      "frame_width": 128,
+      "frame_height": 128,
+      "frames": 2,
+      "fps": 10,
+      "anchor": [
+        64,
+        116
+      ]
+    },
+    "boss_dragon_jarl_death_sheet": {
+      "file": "sheets/boss_dragon_jarl_death_sheet.png",
+      "frame_width": 128,
+      "frame_height": 128,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        64,
+        116
+      ]
+    },
+    "vfx_hit_sparks_sheet": {
+      "file": "sheets/vfx_hit_sparks_sheet.png",
+      "frame_width": 32,
+      "frame_height": 32,
+      "frames": 4,
+      "fps": 12,
+      "anchor": [
+        16,
+        16
+      ]
+    },
+    "vfx_dust_puffs_sheet": {
+      "file": "sheets/vfx_dust_puffs_sheet.png",
+      "frame_width": 32,
+      "frame_height": 32,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        16,
+        26
+      ]
+    },
+    "vfx_slash_arcs_sheet": {
+      "file": "sheets/vfx_slash_arcs_sheet.png",
+      "frame_width": 48,
+      "frame_height": 48,
+      "frames": 3,
+      "fps": 12,
+      "anchor": [
+        24,
+        24
+      ]
+    },
+    "vfx_death_poofs_sheet": {
+      "file": "sheets/vfx_death_poofs_sheet.png",
+      "frame_width": 48,
+      "frame_height": 48,
+      "frames": 4,
+      "fps": 10,
+      "anchor": [
+        24,
+        24
+      ]
+    },
+    "projectile_arrow_sheet": {
+      "file": "sheets/projectile_arrow_sheet.png",
+      "frame_width": 24,
+      "frame_height": 8,
+      "frames": 1,
+      "fps": 10,
+      "anchor": [
+        12,
+        4
+      ]
+    },
+    "vfx_lightning_slam_sheet": {
+      "file": "sheets/vfx_lightning_slam_sheet.png",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frames": 4,
+      "fps": 12,
+      "anchor": [
+        32,
+        58
+      ]
+    }
+  }
+}

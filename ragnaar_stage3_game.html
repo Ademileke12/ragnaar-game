@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RAGNAAR — Stage 3: Core Gameplay</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #141318; color: #ece7df;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 16px;
+  }
+  .frame {
+    border: 3px solid #4a4756; background: #1d1c24; padding: 10px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  }
+  canvas {
+    display: block; width: 960px; height: 540px; max-width: 100%;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+    background: #232833;
+  }
+  .controls {
+    margin-top: 10px; display: flex; flex-wrap: wrap; gap: 14px;
+    font-size: 12px; color: #a6a1ad; justify-content: center;
+  }
+  .controls strong { color: #daa848; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <canvas id="game" width="480" height="270"></canvas>
+</div>
+<div class="controls">
+  <span><strong>A/D or Arrows:</strong> Move</span>
+  <span><strong>Space/W:</strong> Jump</span>
+  <span><strong>J:</strong> 3-Hit Combo</span>
+  <span><strong>H:</strong> Lightning Slam</span>
+  <span><strong>K (+J):</strong> Block / Shield Bash</span>
+  <span><strong>L:</strong> Pickaxe Throw &amp; Recall</span>
+  <span><strong>Shift:</strong> Dodge Roll</span>
+  <span><strong>R:</strong> Restart</span>
+</div>
+
+<script type="module">
+import { loadAllAssets } from "./js/assets.js";
+import { CombatSystem } from "./js/combat.js";
+import { Player, GROUND_Y, WORLD_W } from "./js/player.js";
+import { Enemy } from "./js/enemies.js";
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const WAVES = [
+  ["raider_grunt", "wolf"],
+  ["raider_grunt", "shield_wall", "archer"],
+  ["berserker", "draugr", "archer"],
+  ["frost_giant"],
+  ["berserker", "shield_wall", "dragon_jarl"],
+];
+
+const keys = {};
+const justPressed = {};
+window.addEventListener("keydown", (e) => {
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+  if (!keys[e.code]) {
+    justPressed[e.code] = true;
+    if (e.key === "Shift") justPressed["ShiftLeft"] = true;
+  }
+  keys[e.code] = true;
+});
+window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+let images = {};
+let player, combat, enemies, waveIdx, waveClearTimer, gameWon;
+
+function spawnWave(idx) {
+  const list = WAVES[idx];
+  enemies = list.map((type, i) => {
+    const side = i % 2 === 0 ? 1 : -1;
+    const x = side > 0 ? 360 + i * 32 : 90 - i * 22;
+    return new Enemy(type, Math.max(40, Math.min(WORLD_W - 40, x)));
+  });
+}
+
+function resetGame() {
+  player = new Player(120, GROUND_Y);
+  combat = new CombatSystem();
+  waveIdx = 0;
+  waveClearTimer = 0;
+  gameWon = false;
+  spawnWave(0);
+}
+
+function drawBackground() {
+  // Fill full sky/horizon down to GROUND_Y so no strip is ever left unpainted
+  ctx.fillStyle = "#58677a";
+  ctx.fillRect(0, 0, WORLD_W, GROUND_Y);
+  // Banded Nordic Fjord Sky (no gradients, crisp pixel bands)
+  const bands = ["#232833", "#2b3240", "#3a4556", "#58677a"];
+  bands.forEach((c, i) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(0, i * 52, WORLD_W, 52);
+  });
+  // Distant jagged peaks
+  ctx.fillStyle = "#2b313c";
+  const peaks = [[0,208,90,110,180,208],[140,208,250,90,350,208],[300,208,410,105,480,208]];
+  peaks.forEach(([x0,y0,x1,y1,x2,y2]) => {
+    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.lineTo(x2,y2); ctx.fill();
+  });
+  // Snow ground & fjord stone lip
+  ctx.fillStyle = "#8a95a3";
+  ctx.fillRect(0, GROUND_Y - 4, WORLD_W, 6);
+  ctx.fillStyle = "#353944";
+  ctx.fillRect(0, GROUND_Y + 2, WORLD_W, 270 - GROUND_Y);
+  ctx.fillStyle = "#4c5261";
+  for (let x = 0; x < WORLD_W; x += 24) {
+    ctx.fillRect(x + 4, GROUND_Y + 8, 12, 4);
+  }
+}
+
+function drawHUD() {
+  // HP Bar
+  ctx.fillStyle = "#16151b";
+  ctx.fillRect(10, 10, 124, 10);
+  ctx.fillStyle = "#b8443a";
+  ctx.fillRect(12, 12, Math.round((player.hp / player.maxHp) * 120), 6);
+
+  // Stamina Bar
+  ctx.fillStyle = "#16151b";
+  ctx.fillRect(10, 23, 94, 7);
+  ctx.fillStyle = "#daa848";
+  ctx.fillRect(12, 25, Math.round((player.stamina / player.maxStamina) * 90), 3);
+
+  ctx.font = "bold 9px monospace";
+  ctx.fillStyle = "#ece7df";
+  ctx.fillText(`HP ${player.hp}/${player.maxHp}`, 140, 18);
+  ctx.fillStyle = "#daa848";
+  ctx.fillText(`GOLD: ${player.gold}`, 140, 28);
+  ctx.fillStyle = player.hasPickaxe ? "#54d2e0" : "#de6c30";
+  ctx.fillText(player.hasPickaxe ? "PICKAXE: READY (L)" : "PICKAXE: OUT (L=RECALL)", 10, 42);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#ece7df";
+  ctx.fillText(`WAVE ${waveIdx + 1}/${WAVES.length}`, WORLD_W - 10, 18);
+  ctx.textAlign = "left";
+
+  if (player.state === "dead") {
+    ctx.fillStyle = "rgba(18,17,22,0.72)";
+    ctx.fillRect(0, 100, WORLD_W, 64);
+    ctx.textAlign = "center";
+    ctx.font = "bold 18px monospace";
+    ctx.fillStyle = "#de6c30";
+    ctx.fillText("RAGNAAR HAS FALLEN", WORLD_W / 2, 128);
+    ctx.font = "10px monospace";
+    ctx.fillStyle = "#ece7df";
+    ctx.fillText("Press R to fight again", WORLD_W / 2, 148);
+    ctx.textAlign = "left";
+  } else if (gameWon) {
+    ctx.fillStyle = "rgba(18,17,22,0.72)";
+    ctx.fillRect(0, 100, WORLD_W, 64);
+    ctx.textAlign = "center";
+    ctx.font = "bold 16px monospace";
+    ctx.fillStyle = "#daa848";
+    ctx.fillText("VALHALLA VICTORY! ALL WAVES CLEARED", WORLD_W / 2, 128);
+    ctx.font = "10px monospace";
+    ctx.fillStyle = "#ece7df";
+    ctx.fillText("Press R to replay Stage 3 Arena", WORLD_W / 2, 148);
+    ctx.textAlign = "left";
+  }
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  if (justPressed["KeyR"]) resetGame();
+
+  player.update(dt, keys, justPressed, enemies, combat);
+  for (const e of enemies) {
+    const wasDead = e.dead;
+    e.update(dt, player, combat);
+    if (!wasDead && e.dead) {
+      player.gold += e.cfg.gold;
+      player.kills++;
+    }
+  }
+  enemies = enemies.filter(e => !e.removeReady);
+  combat.update(dt, player, enemies);
+
+  if (!gameWon && enemies.length === 0 && player.state !== "dead") {
+    waveClearTimer += dt;
+    if (waveClearTimer >= 1.2) {
+      waveClearTimer = 0;
+      if (waveIdx + 1 < WAVES.length) {
+        waveIdx++;
+        spawnWave(waveIdx);
+      } else {
+        gameWon = true;
+      }
+    }
+  }
+
+  // Clear one-frame presses
+  for (const k in justPressed) delete justPressed[k];
+
+  // Render
+  ctx.clearRect(0, 0, WORLD_W, 270);
+  const { sx, sy } = combat.getShakeOffset();
+  ctx.save();
+  ctx.translate(sx, sy);
+  drawBackground();
+  for (const e of enemies) e.draw(ctx, images);
+  player.draw(ctx, images);
+  combat.draw(ctx, images);
+  ctx.restore();
+  drawHUD();
+
+  requestAnimationFrame(loop);
+}
+
+loadAllAssets().then((loaded) => {
+  images = loaded;
+  resetGame();
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>

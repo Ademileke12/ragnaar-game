@@ -1,0 +1,25 @@
+{
+  "character": "ragnaar_option_a",
+  "equipped": {
+    "clothing": {
+      "id": "berserker_bear_pelt",
+      "rarity": "epic"
+    },
+    "helmet": {
+      "id": "full_viking_helm",
+      "rarity": "rare"
+    },
+    "weapon": {
+      "id": "bearded_axe",
+      "rarity": "legendary"
+    },
+    "pickaxe": {
+      "id": "pickaxe_runic",
+      "rarity": "legendary"
+    },
+    "shield": {
+      "id": "runic",
+      "rarity": "epic"
+    }
+  }
+}

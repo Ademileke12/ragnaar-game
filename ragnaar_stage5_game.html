@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RAGNAAR — Stage 5: Screens &amp; Game Modes</title>
+<style>
+  * { box-sizing: border-box; image-rendering: pixelated; }
+  body {
+    margin: 0; background: #141318; color: #ece7df;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 12px;
+  }
+  .frame {
+    position: relative; width: 960px; max-width: 100%;
+    border: 4px solid #16151b;
+    box-shadow: 0 0 0 2px #5b5466, 0 14px 40px rgba(0,0,0,0.75);
+    background: #1d1c24; padding: 6px;
+  }
+  canvas#game {
+    display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+    image-rendering: pixelated; image-rendering: crisp-edges; background: #232833;
+  }
+  .screen {
+    display: none; position: absolute; inset: 8px;
+    background: rgba(24, 21, 28, 0.96);
+    border: 3px solid #daa848;
+    box-shadow: inset 0 0 0 3px #141318;
+    padding: 16px; flex-direction: column; gap: 12px; overflow-y: auto;
+  }
+  .screen.active { display: flex; }
+  .px-btn {
+    background: #38333f; color: #ece7df; border: 2px solid #16151b;
+    box-shadow: inset 2px 2px 0 #5b5466, inset -2px -2px 0 #25212a;
+    padding: 8px 14px; font-family: inherit; font-size: 12px; cursor: pointer;
+    font-weight: bold; text-transform: uppercase;
+  }
+  .px-btn:hover:not(:disabled) { background: #4a4252; color: #daa848; }
+  .px-btn.gold {
+    background: #5b4322; color: #daa848;
+    box-shadow: inset 2px 2px 0 #a37838, inset -2px -2px 0 #382814;
+  }
+  .px-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .title-center {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  }
+  .menu-grid { display: grid; grid-template-columns: repeat(2, 220px); gap: 8px; }
+  .map-stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .stage-card {
+    background: #26222c; border: 2px solid #4a4354; padding: 8px;
+    display: flex; flex-direction: column; gap: 6px; font-size: 11px; text-align: center;
+  }
+  .stage-card.unlocked { border-color: #daa848; }
+  .armory-body { display: grid; grid-template-columns: 220px 1fr; gap: 12px; flex: 1; min-height: 0; }
+  .items-pane { overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; align-content: start; }
+  .item-card {
+    background: #26222c; border: 2px solid #16151b; padding: 8px;
+    display: flex; gap: 8px; align-items: center; font-size: 11px;
+  }
+  .item-card.equipped { border-color: #daa848; }
+  .icon-box { width: 44px; height: 44px; background: #16141a; border: 1px solid #3c3645; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .icon-box img { width: 36px; height: 36px; }
+  .controls { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #a6a1ad; justify-content: center; }
+  .controls strong { color: #daa848; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <canvas id="game" width="480" height="270"></canvas>
+
+  <!-- 1. TITLE & MAIN MENU -->
+  <div class="screen active" id="scrTitle">
+    <div style="display:flex; justify-content:space-between; font-size:12px;">
+      <span id="titleGold" style="color:#daa848; font-weight:bold;">GOLD: 0</span>
+      <span style="color:#a6a1ad;">ASEPRITE 1.3.18.7-DEV ASSETS</span>
+    </div>
+    <div class="title-center">
+      <img src="assets/stage5/ui/ragnaar_logo.png" alt="RAGNAAR" style="width:360px; height:auto;" />
+      <canvas id="titleHero" width="64" height="64" style="width:128px; height:128px; background:#232833; border:2px solid #4a4354;"></canvas>
+      <div class="menu-grid">
+        <button class="px-btn gold" id="btnStory">Story Campaign</button>
+        <button class="px-btn" id="btnArena">Arena Survival</button>
+        <button class="px-btn" id="btnBossRush">Boss Rush</button>
+        <button class="px-btn" id="btnDojo">Training Dojo</button>
+        <button class="px-btn" id="btnCharCreate">Character &amp; Forge</button>
+        <button class="px-btn" id="btnSettings">Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. STAGE SELECT MAP -->
+  <div class="screen" id="scrMap">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="color:#daa848;">NORDIC CAMPAIGN MAP</strong>
+      <button class="px-btn" id="btnMapBack">Back to Menu</button>
+    </div>
+    <img src="assets/stage5/ui/stage_select_map.png" alt="Stage Select Map" style="width:100%; max-height:220px; object-fit:contain; border:2px solid #4a4354;" />
+    <div class="map-stages" id="mapStages"></div>
+  </div>
+
+  <!-- 3. CHARACTER CREATION & ARMORY -->
+  <div class="screen" id="scrArmory">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+      <div style="display:flex; gap:6px;">
+        <button class="px-btn gold" data-tab="upgrades">Upgrades</button>
+        <button class="px-btn" data-tab="weapons">Weapons</button>
+        <button class="px-btn" data-tab="clothing">Clothing</button>
+        <button class="px-btn" data-tab="helmets">Helmets</button>
+        <button class="px-btn" data-tab="shields">Shields</button>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span id="armoryGold" style="color:#daa848; font-weight:bold;">GOLD: 0</span>
+        <button class="px-btn gold" id="btnArmoryBack">Done</button>
+      </div>
+    </div>
+    <div class="armory-body">
+      <div style="background:#16141a; border:2px solid #4a4354; padding:10px; display:flex; flex-direction:column; align-items:center; gap:8px;">
+        <strong style="font-size:11px; color:#daa848;">CLAN PRESETS</strong>
+        <div style="display:flex; gap:4px; width:100%;">
+          <button class="px-btn" style="flex:1; padding:4px; font-size:10px;" id="preA">Chieftain</button>
+          <button class="px-btn" style="flex:1; padding:4px; font-size:10px;" id="preB">Berserker</button>
+          <button class="px-btn" style="flex:1; padding:4px; font-size:10px;" id="preC">Frost Jarl</button>
+        </div>
+        <canvas id="armoryHero" width="64" height="64" style="width:144px; height:144px; background:#2b3240; border:2px solid #5b5466;"></canvas>
+        <div id="armoryStats" style="width:100%; font-size:11px; color:#a6a1ad;"></div>
+      </div>
+      <div class="items-pane" id="armoryGrid"></div>
+    </div>
+  </div>
+
+  <!-- 4. SETTINGS -->
+  <div class="screen" id="scrSettings">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="color:#daa848;">SETTINGS</strong>
+      <button class="px-btn" id="btnSettingsBack">Back</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:12px; max-width:380px; margin:20px auto;">
+      <label style="display:flex; justify-content:space-between; align-items:center;">
+        <span>DIFFICULTY:</span>
+        <select id="selDiff" class="px-btn">
+          <option value="normal">Normal</option>
+          <option value="hard">Hard (+35% Enemy HP)</option>
+          <option value="valhalla">Valhalla (+70% Enemy HP)</option>
+        </select>
+      </label>
+      <label style="display:flex; justify-content:space-between; align-items:center;">
+        <span>SCREEN SHAKE:</span>
+        <input type="checkbox" id="chkShake" checked />
+      </label>
+      <button class="px-btn" id="btnResetAll">Reset Save Data</button>
+    </div>
+  </div>
+
+  <!-- 5. PAUSE OVERLAY -->
+  <div class="screen" id="scrPause">
+    <div class="title-center">
+      <h2 style="color:#daa848; margin:0;">PAUSED</h2>
+      <button class="px-btn gold" id="btnResume">Resume Battle (Esc)</button>
+      <button class="px-btn" id="btnPauseArmory">Open Forge / Armory</button>
+      <button class="px-btn" id="btnPauseQuit">Return to Main Menu</button>
+    </div>
+  </div>
+
+  <!-- 6. RESULTS / GAME OVER -->
+  <div class="screen" id="scrResults">
+    <div class="title-center">
+      <h2 id="resTitle" style="color:#daa848; margin:0;">VICTORY</h2>
+      <div id="resStats" style="font-size:13px; text-align:center; line-height:1.7;"></div>
+      <div style="display:flex; gap:10px;">
+        <button class="px-btn gold" id="btnResRetry">Play Again</button>
+        <button class="px-btn" id="btnResMenu">Main Menu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <span><strong>A/D or Arrows:</strong> Move</span>
+  <span><strong>Space/W:</strong> Jump</span>
+  <span><strong>J:</strong> 3-Hit X-Axe Combo</span>
+  <span><strong>H:</strong> Lightning Slam</span>
+  <span><strong>K (+J):</strong> Block / Bash</span>
+  <span><strong>L:</strong> Pickaxe Throw/Recall</span>
+  <span><strong>Shift:</strong> Dodge Roll</span>
+  <span><strong>Esc / P:</strong> Pause</span>
+</div>
+
+<script type="module">
+import { loadAllAssets } from "./js/assets.js";
+import { CombatSystem } from "./js/combat.js";
+import { Player, GROUND_Y, WORLD_W } from "./js/player.js";
+import { Enemy } from "./js/enemies.js";
+import {
+  UPGRADE_DEFS, SHOP_GEAR, loadProgress, saveProgress, defaultProgress,
+  getUpgradeCost, computePlayerStats
+} from "./js/progression.js";
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const CAMPAIGN_STAGES = [
+  { id: 0, name: "1. Snowy Fjord",     sky: ["#232833","#2b3240","#3a4556","#58677a"], ground: "#8a95a3", waves: [["raider_grunt","wolf"], ["raider_grunt","shield_wall"]] },
+  { id: 1, name: "2. Burning Village", sky: ["#2b1d1c","#4a2520","#783828","#a85634"], ground: "#5c4a3e", waves: [["raider_grunt","archer"], ["berserker","shield_wall","archer"]] },
+  { id: 2, name: "3. Dark Forest",     sky: ["#161e1c","#202d28","#2c4036","#3b5444"], ground: "#4c5c4a", waves: [["wolf","wolf","archer"], ["draugr","berserker"]] },
+  { id: 3, name: "4. Ice Cave",        sky: ["#16222c","#203444","#2e4c60","#4c748a"], ground: "#a8c2d0", waves: [["draugr","shield_wall"], ["frost_giant"]] },
+  { id: 4, name: "5. Valhalla Gate",   sky: ["#261e18","#443220","#6e502a","#a87e3c"], ground: "#7a6e5c", waves: [["berserker","draugr"], ["berserker","shield_wall","dragon_jarl"]] },
+];
+
+const keys = {}, justPressed = {};
+window.addEventListener("keydown", (e) => {
+  if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
+  if (!keys[e.code]) {
+    justPressed[e.code] = true;
+    if (e.key === "Shift") justPressed["ShiftLeft"] = true;
+  }
+  keys[e.code] = true;
+});
+window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+let images = {};
+let prog = loadProgress();
+let screen = "title"; // title, map, armory, settings, playing, pause, results
+let mode = "campaign"; // campaign, arena, boss_rush, dojo
+let stageIdx = 0, waveIdx = 0, arenaWave = 1;
+let player, combat, enemies = [], waveTimer = 0, runKills = 0, runGold = 0;
+let activeTab = "upgrades", returnScreen = "title";
+let settings = { diff: "normal", shake: true };
+
+const layerCache = {};
+function getLayerImg(src) {
+  if (!layerCache[src]) { const im = new Image(); im.src = src; layerCache[src] = im; }
+  return layerCache[src];
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+  if (id) document.getElementById(id).classList.add("active");
+}
+
+function updateGoldLabels() {
+  document.getElementById("titleGold").textContent = `GOLD: ${prog.gold}`;
+  document.getElementById("armoryGold").textContent = `GOLD: ${prog.gold}`;
+}
+
+function renderMap() {
+  const el = document.getElementById("mapStages");
+  el.innerHTML = "";
+  const unlockedMax = Math.min(4, Math.max(0, (prog.bestWave || 1) - 1));
+  CAMPAIGN_STAGES.forEach((st, idx) => {
+    const unlocked = idx <= unlockedMax || idx === 0;
+    const card = document.createElement("div");
+    card.className = `stage-card ${unlocked ? "unlocked" : ""}`;
+    card.innerHTML = `
+      <strong style="color:${unlocked ? "#daa848" : "#6c7684"}">${st.name}</strong>
+      <span>${unlocked ? "UNLOCKED" : "LOCKED"}</span>
+      <button class="px-btn ${unlocked ? "gold" : ""}" ${unlocked ? "" : "disabled"}>FIGHT</button>
+    `;
+    card.querySelector("button").onclick = () => startMode("campaign", idx);
+    el.appendChild(card);
+  });
+}
+
+function renderArmory() {
+  updateGoldLabels();
+  const st = computePlayerStats(prog);
+  document.getElementById("armoryStats").innerHTML =
+    `HP: <strong style="color:#ece7df">${st.maxHp}</strong> | DMG: <strong style="color:#de6c30">${st.weaponDmg}</strong><br>` +
+    `PKX: <strong style="color:#54d2e0">${st.pickaxeDmg}</strong> | DEF: <strong style="color:#66bb6a">${st.defense}</strong>`;
+  const grid = document.getElementById("armoryGrid");
+  grid.innerHTML = "";
+  if (activeTab === "upgrades") {
+    Object.entries(UPGRADE_DEFS).forEach(([key, def]) => {
+      const lvl = prog.upgrades[key] || 0;
+      const maxed = lvl >= def.maxLvl;
+      const cost = getUpgradeCost(prog, key);
+      const card = document.createElement("div");
+      card.className = "item-card";
+      card.innerHTML = `
+        <div class="icon-box"><img src="assets/stage4/ui/icons/upg_${key}.png" /></div>
+        <div style="flex:1">
+          <strong style="color:#daa848">${def.name}</strong><br>
+          <span>LVL ${lvl}/${def.maxLvl}</span><br>
+          <button class="px-btn" ${maxed || prog.gold < cost ? "disabled" : ""}>${maxed ? "MAX" : `UPGRADE (${cost}G)`}</button>
+        </div>
+      `;
+      card.querySelector("button").onclick = () => {
+        if (maxed || prog.gold < cost) return;
+        prog.gold -= cost; prog.upgrades[key] = lvl + 1;
+        saveProgress(prog); renderArmory();
+      };
+      grid.appendChild(card);
+    });
+    return;
+  }
+  const list = SHOP_GEAR[activeTab];
+  const curId = prog.equipped[activeTab];
+  list.forEach((item) => {
+    const owned = prog.owned[activeTab].includes(item.id);
+    const eq = curId === item.id;
+    const card = document.createElement("div");
+    card.className = `item-card ${eq ? "equipped" : ""}`;
+    card.innerHTML = `
+      <div class="icon-box"><img src="assets/stage4/ui/icons/${activeTab}_${item.id}.png" /></div>
+      <div style="flex:1">
+        <strong>${item.name}</strong> [${item.rarity.toUpperCase()}]<br>
+        <button class="px-btn ${eq ? "gold" : ""}" ${eq || (!owned && prog.gold < item.cost) ? "disabled" : ""}>
+          ${eq ? "EQUIPPED" : (owned ? "EQUIP" : `BUY (${item.cost}G)`)}
+        </button>
+      </div>
+    `;
+    card.querySelector("button").onclick = () => {
+      if (eq) return;
+      if (!owned) {
+        if (prog.gold < item.cost) return;
+        prog.gold -= item.cost; prog.owned[activeTab].push(item.id);
+      }
+      prog.equipped[activeTab] = item.id;
+      saveProgress(prog); renderArmory();
+    };
+    grid.appendChild(card);
+  });
+}
+
+function spawnWaveList(list) {
+  const mult = settings.diff === "valhalla" ? 1.7 : (settings.diff === "hard" ? 1.35 : 1.0);
+  enemies = list.map((type, i) => {
+    const x = i % 2 === 0 ? 350 + i * 28 : 100 - i * 20;
+    const e = new Enemy(type, Math.max(40, Math.min(WORLD_W - 40, x)));
+    e.hp = Math.round(e.hp * mult);
+    e.maxHp = e.hp;
+    return e;
+  });
+}
+
+function startMode(selectedMode, stIdx = 0) {
+  mode = selectedMode;
+  stageIdx = stIdx;
+  waveIdx = 0;
+  arenaWave = 1;
+  runKills = 0;
+  runGold = 0;
+  player = new Player(120, GROUND_Y);
+  player.applyStats(computePlayerStats(prog));
+  player.hp = player.maxHp;
+  player.onGoldPickup = (amt) => { prog.gold += amt; runGold += amt; saveProgress(prog); updateGoldLabels(); };
+  combat = new CombatSystem();
+  if (mode === "campaign") spawnWaveList(CAMPAIGN_STAGES[stageIdx].waves[0]);
+  else if (mode === "arena") spawnWaveList(["raider_grunt", "wolf"]);
+  else if (mode === "boss_rush") spawnWaveList(["frost_giant"]);
+  else spawnWaveList(["raider_grunt", "shield_wall"]);
+  screen = "playing";
+  showScreen(null);
+}
+
+function openResults(won) {
+  screen = "results";
+  document.getElementById("resTitle").textContent = won ? "VALHALLA VICTORY!" : "RAGNAAR HAS FALLEN";
+  document.getElementById("resTitle").style.color = won ? "#daa848" : "#de6c30";
+  document.getElementById("resStats").innerHTML =
+    `MODE: ${mode.toUpperCase()}<br>KILLS: ${runKills} &nbsp;|&nbsp; GOLD EARNED: ${runGold}G<br>TOTAL GOLD: ${prog.gold}G`;
+  showScreen("scrResults");
+}
+
+// Button bindings
+document.getElementById("btnStory").onclick = () => { screen = "map"; renderMap(); showScreen("scrMap"); };
+document.getElementById("btnArena").onclick = () => startMode("arena");
+document.getElementById("btnBossRush").onclick = () => startMode("boss_rush");
+document.getElementById("btnDojo").onclick = () => startMode("dojo");
+document.getElementById("btnCharCreate").onclick = () => { returnScreen = "title"; screen = "armory"; renderArmory(); showScreen("scrArmory"); };
+document.getElementById("btnSettings").onclick = () => { screen = "settings"; showScreen("scrSettings"); };
+document.getElementById("btnMapBack").onclick = () => { screen = "title"; showScreen("scrTitle"); };
+document.getElementById("btnSettingsBack").onclick = () => { screen = "title"; showScreen("scrTitle"); };
+document.getElementById("btnArmoryBack").onclick = () => {
+  if (returnScreen === "pause") { player.applyStats(computePlayerStats(prog)); screen = "pause"; showScreen("scrPause"); }
+  else { screen = "title"; showScreen("scrTitle"); }
+};
+document.getElementById("btnResume").onclick = () => { screen = "playing"; showScreen(null); };
+document.getElementById("btnPauseArmory").onclick = () => { returnScreen = "pause"; screen = "armory"; renderArmory(); showScreen("scrArmory"); };
+document.getElementById("btnPauseQuit").onclick = () => { screen = "title"; showScreen("scrTitle"); };
+document.getElementById("btnResRetry").onclick = () => startMode(mode, stageIdx);
+document.getElementById("btnResMenu").onclick = () => { screen = "title"; showScreen("scrTitle"); };
+document.getElementById("btnResetAll").onclick = () => { prog = defaultProgress(); saveProgress(prog); updateGoldLabels(); };
+document.getElementById("selDiff").onchange = (e) => { settings.diff = e.target.value; };
+document.getElementById("chkShake").onchange = (e) => { settings.shake = e.target.checked; };
+
+document.querySelectorAll("[data-tab]").forEach(b => {
+  b.onclick = () => {
+    activeTab = b.dataset.tab;
+    document.querySelectorAll("[data-tab]").forEach(x => x.classList.remove("gold"));
+    b.classList.add("gold");
+    renderArmory();
+  };
+});
+
+// Clan presets in Character Creation
+document.getElementById("preA").onclick = () => { prog.equipped = { weapons:"iron_axe", clothing:"rags", helmets:"horned", shields:"wooden_round" }; saveProgress(prog); renderArmory(); };
+document.getElementById("preB").onclick = () => { prog.equipped = { weapons:"bearded_axe", clothing:"berserker_bear_pelt", helmets:"bare", shields:"painted_dragon" }; saveProgress(prog); renderArmory(); };
+document.getElementById("preC").onclick = () => { prog.equipped = { weapons:"longsword", clothing:"chainmail", helmets:"full_viking_helm", shields:"runic" }; saveProgress(prog); renderArmory(); };
+
+function drawHeroCanvas(canvasEl, now) {
+  if (!images.ragnaar_idle) return;
+  const c = canvasEl.getContext("2d");
+  c.imageSmoothingEnabled = false;
+  const fi = Math.floor((now / 135) % 6);
+  c.clearRect(0, 0, 64, 64);
+  c.drawImage(images.ragnaar_idle, fi * 64, 0, 64, 64, 0, 0, 64, 64);
+  ["clothing", "helmets", "weapons", "shields"].forEach((cat) => {
+    const singular = cat === "clothing" ? "clothing" : (cat === "helmets" ? "helmet" : (cat === "weapons" ? "weapon" : "shield"));
+    const im = getLayerImg(`assets/stage2/layers/${cat}/${singular}_${prog.equipped[cat]}_idle_sheet.png`);
+    if (im.complete && im.naturalWidth) c.drawImage(im, fi * 64, 0, 64, 64, 0, 0, 64, 64);
+  });
+}
+
+function drawSceneBg() {
+  const st = CAMPAIGN_STAGES[stageIdx] || CAMPAIGN_STAGES[0];
+  ctx.fillStyle = st.sky[3];
+  ctx.fillRect(0, 0, WORLD_W, GROUND_Y);
+  st.sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 52, WORLD_W, 52); });
+  ctx.fillStyle = "#2b313c";
+  [[0,208,90,110,180,208],[140,208,250,90,350,208],[300,208,410,105,480,208]].forEach(([x0,y0,x1,y1,x2,y2]) => {
+    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.lineTo(x2,y2); ctx.fill();
+  });
+  ctx.fillStyle = st.ground; ctx.fillRect(0, GROUND_Y - 4, WORLD_W, 6);
+  ctx.fillStyle = "#353944"; ctx.fillRect(0, GROUND_Y + 2, WORLD_W, 270 - GROUND_Y);
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  if (screen === "title") drawHeroCanvas(document.getElementById("titleHero"), now);
+  if (screen === "armory") drawHeroCanvas(document.getElementById("armoryHero"), now);
+
+  if (screen === "playing") {
+    if (justPressed["Escape"] || justPressed["KeyP"]) {
+      screen = "pause"; showScreen("scrPause");
+    } else {
+      player.update(dt, keys, justPressed, enemies, combat);
+      if (mode === "dojo") player.hp = player.maxHp; // Training Dojo immortality
+      for (const e of enemies) {
+        const wasDead = e.dead;
+        e.update(dt, player, combat);
+        if (!wasDead && e.dead) runKills++;
+      }
+      enemies = enemies.filter(e => !e.removeReady);
+      combat.update(dt, player, enemies);
+
+      if (player.state === "dead") {
+        openResults(false);
+      } else if (enemies.length === 0) {
+        waveTimer += dt;
+        if (waveTimer >= 1.0) {
+          waveTimer = 0;
+          if (mode === "campaign") {
+            const waves = CAMPAIGN_STAGES[stageIdx].waves;
+            if (waveIdx + 1 < waves.length) {
+              waveIdx++;
+              spawnWaveList(waves[waveIdx]);
+            } else {
+              prog.bestWave = Math.max(prog.bestWave || 1, stageIdx + 2);
+              saveProgress(prog);
+              openResults(true);
+            }
+          } else if (mode === "arena") {
+            arenaWave++;
+            const pool = ["raider_grunt","wolf","shield_wall","archer","berserker","draugr"];
+            const nextList = Array.from({length: Math.min(6, 2 + arenaWave)}, (_, i) => pool[(arenaWave + i) % pool.length]);
+            spawnWaveList(nextList);
+          } else if (mode === "boss_rush") {
+            if (waveIdx === 0) { waveIdx = 1; spawnWaveList(["dragon_jarl"]); }
+            else openResults(true);
+          } else {
+            spawnWaveList(["raider_grunt", "shield_wall"]);
+          }
+        }
+      }
+    }
+
+    ctx.clearRect(0, 0, WORLD_W, 270);
+    const { sx, sy } = settings.shake ? combat.getShakeOffset() : { sx: 0, sy: 0 };
+    ctx.save();
+    ctx.translate(sx, sy);
+    drawSceneBg();
+    for (const e of enemies) e.draw(ctx, images);
+    player.draw(ctx, images);
+    combat.draw(ctx, images);
+    ctx.restore();
+
+    // HUD
+    ctx.fillStyle = "#16151b"; ctx.fillRect(10, 10, 124, 10);
+    ctx.fillStyle = "#b8443a"; ctx.fillRect(12, 12, Math.round((player.hp / player.maxHp) * 120), 6);
+    ctx.fillStyle = "#16151b"; ctx.fillRect(10, 23, 94, 7);
+    ctx.fillStyle = "#daa848"; ctx.fillRect(12, 25, Math.round((player.stamina / player.maxStamina) * 90), 3);
+    ctx.font = "bold 9px monospace"; ctx.fillStyle = "#ece7df";
+    ctx.fillText(`HP ${player.hp}/${player.maxHp}`, 140, 18);
+    ctx.fillStyle = "#daa848"; ctx.fillText(`GOLD: ${prog.gold}`, 140, 28);
+    ctx.textAlign = "right"; ctx.fillStyle = "#ece7df";
+    ctx.fillText(`${mode.toUpperCase()} | ESC: PAUSE`, WORLD_W - 10, 18);
+    ctx.textAlign = "left";
+  } else if (screen === "pause" && (justPressed["Escape"] || justPressed["KeyP"])) {
+    screen = "playing"; showScreen(null);
+  }
+
+  for (const k in justPressed) delete justPressed[k];
+  requestAnimationFrame(loop);
+}
+
+loadAllAssets().then((loaded) => {
+  images = loaded;
+  updateGoldLabels();
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>
