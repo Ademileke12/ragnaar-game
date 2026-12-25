@@ -196,7 +196,7 @@ joyBase.addEventListener("pointercancel", (e) => { if (e.pointerId === joyPid) r
 
 const LEVEL_LAYERS = {};
 ["fjord", "village", "forest", "ice_cave", "valhalla"].forEach(b => {
-  ["far", "mid", "ground"].forEach(l => {
+  ["far", "mid", "ground", "fg"].forEach(l => {
     const im = new Image(); im.src = `assets/stage6/levels/${b}_${l}.png`; LEVEL_LAYERS[`${b}_${l}`] = im;
   });
 });
@@ -317,6 +317,14 @@ function loop(now) {
     for (const e of enemies) e.draw(ctx, images);
     player.draw(ctx, images);
     combat.draw(ctx, images);
+    const fgIm = LEVEL_LAYERS[`${mapDef.biome}_fg`];
+    if (fgIm && fgIm.complete && fgIm.naturalWidth) {
+      ctx.save();
+      ctx.translate(camX, 0);
+      let ox = -Math.round(camX * 1.25) % 480; if (ox > 0) ox -= 480;
+      ctx.drawImage(fgIm, ox, 0); ctx.drawImage(fgIm, ox + 480, 0);
+      ctx.restore();
+    }
     ctx.restore();
 
     if (fadeAlpha > 0) { ctx.fillStyle = `rgba(14,13,18,${fadeAlpha})`; ctx.fillRect(0, 0, 320, 180); }

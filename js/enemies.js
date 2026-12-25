@@ -57,10 +57,27 @@ export class Enemy {
 
     const dx = player.x - this.x;
     const dist = Math.abs(dx);
+    const enraged = this.cfg.boss && this.hp <= this.maxHp * 0.5;
+
+    if (this.state === "windup") {
+      // Lock movement during anticipation telegraph so player can read & react!
+      this.vx = 0;
+      this.facing = dx >= 0 ? 1 : -1;
+      const windDur = this.cfg.boss ? (enraged ? 0.30 : 0.45) : 0.32;
+      if (this.stateTime >= windDur) {
+        this.state = "attack";
+        this.stateTime = 0;
+        this.didHit = false;
+        this.didBossFinisher = false;
+        if (this.type === "berserker") this.vx = this.facing * 120;
+      }
+      return;
+    }
 
     if (this.state === "attack") {
-      this.vx = 0;
-      const atkDur = this.cfg.boss ? 0.62 : 0.36;
+      this.vx = this.type === "berserker" ? this.vx * Math.pow(0.08, dt) : 0;
+      this.x += this.vx * dt;
+      const atkDur = this.cfg.boss ? (enraged ? 0.50 : 0.62) : 0.36;
       if (!this.didHit && this.stateTime >= 0.16) {
         this.didHit = true;
         if (this.cfg.ranged) {
@@ -82,7 +99,7 @@ export class Enemy {
         }
       }
       if (this.stateTime >= atkDur) {
-        this.atkCd = this.cfg.cd;
+        this.atkCd = enraged ? this.cfg.cd * 0.65 : this.cfg.cd;
         // Wolf / Archer / Raider briefly retreat after attacking
         if (this.type === "wolf" || this.type === "archer" || this.type === "raider_grunt") {
           this.state = "retreat";
@@ -128,10 +145,8 @@ export class Enemy {
         this.state = "retreat";
         this.stateTime = 0;
       } else if (dist <= this.cfg.reach && this.atkCd <= 0) {
-        this.state = "attack";
+        this.state = "windup";
         this.stateTime = 0;
-        this.didHit = false;
-        this.didBossFinisher = false;
       } else if (dist > this.cfg.reach - 4) {
         this.vx = this.facing * this.cfg.spd;
         this.x += this.vx * dt;
@@ -211,6 +226,9 @@ export class Enemy {
     } else if (this.state === "hurt") {
       act = "hurt";
       fi = Math.floor(this.stateTime * 10) % 2;
+    } else if (this.state === "windup") {
+      act = "attack";
+      fi = 0; // hold windup anticipation frame
     } else if (this.state === "attack") {
       act = "attack";
       fi = Math.min(2, Math.floor((this.stateTime / 0.36) * 3));
@@ -221,6 +239,21 @@ export class Enemy {
 
     const sheet = images[`${this.type}_${act}`];
     drawSpriteFrame(ctx, sheet, fi, this.x, this.y, fw, fh, flip, ax, ay);
+
+    // Attack Telegraph (!) + Archer Dotted Aim Line during windup
+    if (this.state === "windup") {
+      const wy = Math.round(this.y - (this.cfg.boss ? 118 : 56));
+      const flash = Math.floor(this.stateTime * 20) % 2 === 0;
+      ctx.fillStyle = flash ? "#de6c30" : "#daa848";
+      ctx.fillRect(Math.round(this.x - 1), wy, 3, 7);
+      ctx.fillRect(Math.round(this.x - 1), wy + 9, 3, 2);
+      if (this.type === "archer") {
+        ctx.fillStyle = "rgba(222, 108, 48, 0.55)";
+        for (let d = 18; d < 120; d += 8) {
+          ctx.fillRect(Math.round(this.x + this.facing * d), Math.round(this.y - 24), 3, 1);
+        }
+      }
+    }
 
     // Health bar above enemy
     if (!this.dead && this.hp < this.maxHp) {

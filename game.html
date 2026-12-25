@@ -306,7 +306,7 @@ let pendingDoor = null;
 
 const LEVEL_LAYERS = {};
 CAMPAIGN_STAGES.forEach(st => {
-  ["far", "mid", "ground"].forEach(l => {
+  ["far", "mid", "ground", "fg"].forEach(l => {
     const im = new Image();
     im.src = `assets/stage6/levels/${st.biome}_${l}.png`;
     LEVEL_LAYERS[`${st.biome}_${l}`] = im;
@@ -596,12 +596,16 @@ function loop(now) {
       if (justPressed["KeyL"]) audio.playThrow();
       if (justPressed["KeyK"]) audio.playBlock();
 
-      player.update(dt, keys, justPressed, enemies, combat);
-      obstacles.update(dt, player, combat, keys, justPressed, keysHeld, (door) => {
-        pendingDoor = door;
-        fadeAlpha = 0.02;
-        audio.playClick();
-      });
+      if (combat.hitstopTimer > 0) {
+        combat.hitstopTimer = Math.max(0, combat.hitstopTimer - dt);
+      } else {
+        player.update(dt, keys, justPressed, enemies, combat);
+        obstacles.update(dt, player, combat, keys, justPressed, keysHeld, (door) => {
+          pendingDoor = door;
+          fadeAlpha = 0.02;
+          audio.playClick();
+        });
+      }
       if (pendingDoor) {
         fadeAlpha = Math.min(1, fadeAlpha + dt * 2.8);
         if (fadeAlpha >= 1) {
@@ -688,6 +692,15 @@ function loop(now) {
     for (const e of enemies) e.draw(ctx, images);
     player.draw(ctx, images);
     combat.draw(ctx, images);
+    // 4th Foreground Parallax Silhouette Layer (1.25x scroll in front of action!)
+    const fgIm = LEVEL_LAYERS[`${(CAMPAIGN_STAGES[stageIdx] || CAMPAIGN_STAGES[0]).biome}_fg`];
+    if (fgIm && fgIm.complete && fgIm.naturalWidth) {
+      ctx.save();
+      ctx.translate(camX, 0);
+      let ox = -Math.round(camX * 1.25) % 480; if (ox > 0) ox -= 480;
+      ctx.drawImage(fgIm, ox, 0); ctx.drawImage(fgIm, ox + 480, 0);
+      ctx.restore();
+    }
     ctx.restore();
 
     if (fadeAlpha > 0) {

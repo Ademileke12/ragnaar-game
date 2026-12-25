@@ -11,6 +11,11 @@ export class CombatSystem {
     this.drops = [];
     this.shakeTime = 0;
     this.shakeMag = 0;
+    this.hitstopTimer = 0;
+  }
+
+  addHitstop(dur = 0.045) {
+    this.hitstopTimer = Math.max(this.hitstopTimer, dur);
   }
 
   spawnGoldDrop(x, y, amount = 10, isLoot = false) {

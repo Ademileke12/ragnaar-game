@@ -16,6 +16,9 @@ export class Player {
     this.onStairs = false;
     this.climbSurface = "ladder"; // ladder | rope | rigging | stairs
     this.climbPhase = 0;
+    this.coyoteTimer = 0;
+    this.jumpBuffer = 0;
+    this.afterimages = [];
     this.breathTimer = 1.6;
     this.stepDustTimer = 0;
     this.checkpointX = 120;
@@ -61,6 +64,11 @@ export class Player {
     this.stateTime += dt;
     if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);
     if (this.pickaxeCooldown > 0) this.pickaxeCooldown = Math.max(0, this.pickaxeCooldown - dt);
+    if (this.grounded) this.coyoteTimer = 0.11;
+    else this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+    if (justPressed["Space"]) this.jumpBuffer = 0.11;
+    else this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+    this.afterimages = this.afterimages.filter(a => (a.life -= dt) > 0);
     if (this.state !== "block" && this.state !== "dodge") {
       this.stamina = Math.min(this.maxStamina, this.stamina + 22 * dt);
     }
@@ -104,6 +112,7 @@ export class Player {
       this.vx *= Math.pow(0.05, dt);
       if (this.stateTime >= 0.25) this.setState("idle");
     } else if (this.state === "dodge") {
+      if (Math.random() < 0.65) this.afterimages.push({ x: this.x, y: this.y, life: 0.14 });
       if (this.stateTime >= 0.38) this.setState("idle");
     } else if (this.state === "combo") {
       this.vx = dir !== 0 ? dir * 55 : 0;
@@ -118,6 +127,7 @@ export class Player {
         if (this.comboStep === 2 && !this.hitTargets.has("combo3_fx")) {
           this.hitTargets.add("combo3_fx");
           combat.addShake(5, 0.18);
+          combat.addHitstop(0.045);
           combat.spawnVFX("vfx_lightning_slam", this.x + this.facing * 24, GROUND_Y, 64, 64, 4, 12, 32, 58);
         }
         this.checkMeleeHit(this.comboStep === 2 ? 46 : 38, dmg, this.comboStep === 2 ? 160 : 80, this.comboStep === 2, enemies, combat);
@@ -139,6 +149,7 @@ export class Player {
         if (!this.hitTargets.has("slam_fx")) {
           this.hitTargets.add("slam_fx");
           combat.addShake(6, 0.24);
+          combat.addHitstop(0.055);
           combat.spawnVFX("vfx_lightning_slam", this.x + this.facing * 26, GROUND_Y, 64, 64, 4, 12, 32, 58);
         }
         this.checkMeleeHit(52, Math.round((this.weaponDmg || 12) * 3.2), 190, true, enemies, combat);
@@ -222,9 +233,11 @@ export class Player {
         const speed = keys["KeyZ"] ? 155 : 112;
         this.vx = dir * speed;
         if (dir !== 0) this.facing = dir;
-        if (this.grounded && justPressed["Space"]) {
+        if ((this.grounded || this.coyoteTimer > 0) && this.jumpBuffer > 0) {
           this.vy = -255;
           this.grounded = false;
+          this.coyoteTimer = 0;
+          this.jumpBuffer = 0;
           this.setState("jump");
           combat.spawnVFX("vfx_dust", this.x, GROUND_Y, 32, 32, 4, 10, 16, 26);
         } else if (this.grounded) {
@@ -233,9 +246,14 @@ export class Player {
       }
     }
 
+    // Variable jump height (release Space early for crisp short hop) + snappy fall gravity!
+    if (!this.grounded && !this.onLadder && this.vy < -60 && !keys["Space"]) {
+      this.vy *= 0.55;
+    }
+
     // Physics integration (gravity disabled while climbing ladder/rope/rigging!)
     if (!this.onLadder) {
-      this.vy += 680 * dt;
+      this.vy += (this.vy > 0 ? 870 : 680) * dt;
     } else {
       const up = keys["ArrowUp"] || keys["KeyW"];
       const dn = keys["ArrowDown"] || keys["KeyS"];
@@ -464,6 +482,13 @@ export class Player {
       ctx.drawImage(sheet, fIdx * 64, 0, 64, drawH, -32, -58, 64, drawH);
       ctx.restore();
     };
+
+    for (const a of this.afterimages) {
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      drawSpriteFrame(ctx, images.ragnaar_dodge, 1, a.x, a.y, 64, 64, flip, 32, 58);
+      ctx.restore();
+    }
 
     if (this.invuln > 0 && Math.floor(this.invuln * 20) % 2 === 1 && this.state !== "dodge") {
       ctx.save();

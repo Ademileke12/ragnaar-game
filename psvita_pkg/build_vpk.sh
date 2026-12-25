@@ -21,7 +21,7 @@ if [ ! -f "$EBOOT_BIN" ]; then
   exit 1
 fi
 
-vita-mksfoex -s TITLE_ID="$TITLE_ID" "$TITLE_NAME" "$PKG_DIR/sce_sys/param.sfo"
+vita-mksfoex -s TITLE_ID="$TITLE_ID" -s APP_VER=01.00 -s STITLE="$TITLE_NAME" "$TITLE_NAME" "$PKG_DIR/sce_sys/param.sfo"
 
 vita-pack-vpk \
   -s "$PKG_DIR/sce_sys/param.sfo" \
@@ -30,9 +30,6 @@ vita-pack-vpk \
   --add "$PKG_DIR/sce_sys/livearea/contents/bg.png=sce_sys/livearea/contents/bg.png" \
   --add "$PKG_DIR/sce_sys/livearea/contents/startup.png=sce_sys/livearea/contents/startup.png" \
   --add "$PKG_DIR/sce_sys/livearea/contents/template.xml=sce_sys/livearea/contents/template.xml" \
-  --add "$GAME_ROOT/index.html=index.html" \
-  --add "$GAME_ROOT/js=js" \
-  --add "$GAME_ROOT/assets=assets" \
   "$GAME_ROOT/ragnaar_psvita.vpk"
 
 echo "Built $GAME_ROOT/ragnaar_psvita.vpk"
