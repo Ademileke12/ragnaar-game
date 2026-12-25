@@ -253,6 +253,7 @@ import { Enemy } from "./js/enemies.js";
 import { AudioEngine } from "./js/audio.js";
 import { ObstacleManager } from "./js/obstacles.js";
 import { WORLD_MAPS } from "./js/maps.js";
+import { TileMap } from "./js/tilemap.js";
 import { VitaInput } from "./js/vita_input.js";
 import {
   UPGRADE_DEFS, SHOP_GEAR, loadProgress, saveProgress, defaultProgress,
@@ -298,6 +299,7 @@ const CAMPAIGN_STAGES = [
 
 let images = {};
 let prog = loadProgress();
+const tilemap = new TileMap();
 const obstacles = new ObstacleManager();
 const keysHeld = new Set(prog.keysHeld || []);
 let triggeredWaves = new Set();
@@ -437,23 +439,27 @@ function renderArmory() {
 
 function spawnWaveList(list, zoneOffset = 0) {
   const mult = settings.diff === "valhalla" ? 1.7 : (settings.diff === "hard" ? 1.35 : 1.0);
-  const baseX = mode === "campaign" ? Math.min(WORLD_W - 120, 380 + zoneOffset * 580) : 340;
+  const baseX = mode === "campaign" ? Math.min(tilemap.worldW - 120, 380 + zoneOffset * 580) : 340;
   enemies = list.map((type, i) => {
-    const x = baseX + i * 42;
-    const e = new Enemy(type, Math.max(40, Math.min(WORLD_W - 40, x)));
+    const x = Math.max(40, Math.min(tilemap.worldW - 40, baseX + i * 42));
+    const y = tilemap.getGroundY(x, 0);
+    const e = new Enemy(type, x, y);
     e.hp = Math.round(e.hp * mult);
     e.maxHp = e.hp;
     return e;
   });
 }
 
-function startMode(selectedMode, stIdx = 0, spawnX = 120, skipCutscene = false) {
+function startMode(selectedMode, stIdx = 0, spawnX = null, skipCutscene = false) {
   mode = selectedMode;
   stageIdx = selectedMode === "boss_rush" ? 4 : stIdx;
   waveIdx = 0; arenaWave = 1; runKills = 0; runGold = 0;
   triggeredWaves = new Set();
   const mapDef = WORLD_MAPS[stageIdx] || WORLD_MAPS[0];
-  player = new Player(spawnX, GROUND_Y);
+  tilemap.loadFromDef(mapDef);
+  const sx = (spawnX !== null) ? spawnX : (mapDef.spawnX || 80);
+  const sy = tilemap.getGroundY(sx, (mapDef.spawnY || 256) - 48);
+  player = new Player(sx, sy);
   player.applyStats(computePlayerStats(prog));
   player.hp = player.maxHp;
   player.onGoldPickup = (amt) => {
@@ -546,27 +552,28 @@ function drawHeroCanvas(canvasEl, now) {
 }
 
 function drawParallaxBiome(dt, camX) {
-  const st = CAMPAIGN_STAGES[stageIdx] || CAMPAIGN_STAGES[0];
-  const drawWrapped = (im, speed) => {
+  const st = WORLD_MAPS[stageIdx] || WORLD_MAPS[0];
+  const drawWrapped = (im, speed, yOff = 0) => {
     if (!im || !im.complete || !im.naturalWidth) return;
     let ox = -Math.round(camX * speed) % 480;
     if (ox > 0) ox -= 480;
-    ctx.drawImage(im, ox, 0);
-    ctx.drawImage(im, ox + 480, 0);
+    ctx.drawImage(im, ox, yOff);
+    ctx.drawImage(im, ox + 480, yOff);
   };
-  drawWrapped(LEVEL_LAYERS[`${st.biome}_far`], 0.12);
-  drawWrapped(LEVEL_LAYERS[`${st.biome}_mid`], 0.35);
-  drawWrapped(LEVEL_LAYERS[`${st.biome}_ground`], 1.0);
+  drawWrapped(LEVEL_LAYERS[`${st.biome}_far`], 0.12, -32);
+  drawWrapped(LEVEL_LAYERS[`${st.biome}_mid`], 0.35, -38);
 
-  // Biome ambient particles
-  ctx.fillStyle = st.part;
+  // Biome ambient particles (snow, embers, forest leaves, Valhalla motes)
+  const pCol = st.particle ? st.particle.color : "#ece7df";
+  const pVy  = st.particle ? st.particle.vy : 26;
+  ctx.fillStyle = pCol;
   for (const p of ambParticles) {
-    p.y += st.vy * dt;
-    p.x += (st.vy > 0 ? -10 : 8) * dt;
-    if (p.y > GROUND_Y) p.y = 0;
-    if (p.y < 0) p.y = GROUND_Y - 2;
-    if (p.x < 0) p.x += 480;
-    if (p.x >= 480) p.x -= 480;
+    p.y += pVy * dt;
+    p.x += (pVy > 0 ? -10 : 8) * dt;
+    if (p.y > 180) p.y = 0;
+    if (p.y < 0) p.y = 178;
+    if (p.x < 0) p.x += 320;
+    if (p.x >= 320) p.x -= 320;
     ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
   }
 }
@@ -599,7 +606,7 @@ function loop(now) {
       if (combat.hitstopTimer > 0) {
         combat.hitstopTimer = Math.max(0, combat.hitstopTimer - dt);
       } else {
-        player.update(dt, keys, justPressed, enemies, combat);
+        player.update(dt, keys, justPressed, enemies, combat, tilemap);
         obstacles.update(dt, player, combat, keys, justPressed, keysHeld, (door) => {
           pendingDoor = door;
           fadeAlpha = 0.02;
@@ -628,35 +635,36 @@ function loop(now) {
           if (!triggeredWaves.has(wi) && player.x >= w.triggerX) {
             triggeredWaves.add(wi);
             w.enemies.forEach((et, ei) => {
-              const e = new Enemy(et, Math.min(mDef.worldW - 60, player.x + 170 + ei * 42));
-              enemies.push(e);
+              const ex = Math.min(mDef.worldW - 60, player.x + 140 + ei * 38);
+              const ey = tilemap.getGroundY(ex, Math.max(0, player.y - 48));
+              enemies.push(new Enemy(et, ex, ey));
             });
           }
         });
       }
 
-      // Enemies also ride boats & walk on stairs during combat!
+      // Enemies collide with full tilemap, boats & stairs!
       for (const e of enemies) {
         const wasDead = e.dead;
         const oldHp = e.hp;
-        e.update(dt, player, combat);
-        e.y = GROUND_Y;
+        e.update(dt, player, combat, tilemap);
         for (const b of obstacles.boats) {
-          if (e.x >= b.x + 10 && e.x <= b.x + b.w - 10) {
+          if (e.x >= b.x + 10 && e.x <= b.x + b.w - 10 && e.y >= b.y + 38 && e.y <= b.y + 60) {
             e.y = b.y + 48;
             e.x += b.dx;
           }
         }
         for (const ob of obstacles.items) {
           if (ob.kind === "stairs_right" && e.x >= ob.x && e.x <= ob.x + ob.w) {
-            e.y = GROUND_Y - ((e.x - ob.x) / ob.w) * 48;
+            const sy = (ob.y + ob.h) - ((e.x - ob.x) / ob.w) * ob.h;
+            if (Math.abs(e.y - sy) < 20) e.y = sy;
           }
         }
         if (e.hp < oldHp) audio.playHit();
         if (!wasDead && e.dead) runKills++;
       }
       enemies = enemies.filter(e => !e.removeReady);
-      combat.update(dt, player, enemies);
+      combat.update(dt, player, enemies, tilemap);
 
       if (player.state === "dead") {
         openResults(false);
@@ -680,23 +688,26 @@ function loop(now) {
     }
 
     ctx.clearRect(0, 0, 320, 180);
-    const curWorldW = (WORLD_MAPS[stageIdx] && WORLD_MAPS[stageIdx].worldW) || 2800;
+    const curWorldW = tilemap.worldW || 2560;
+    const curWorldH = tilemap.worldH || 320;
     const camX = Math.max(0, Math.min(curWorldW - 320, Math.round(player.x - 130)));
+    const camY = Math.max(0, Math.min(curWorldH - 180, Math.round(player.y - 126)));
     const { sx, sy } = settings.shake ? combat.getShakeOffset() : { sx: 0, sy: 0 };
     ctx.save();
-    // Translate Y by -58 so GROUND_Y (212) sits cleanly at y=154 inside the chunky 320x180 pixel viewport!
-    ctx.translate(sx, sy - 58);
+    ctx.translate(sx, sy);
     drawParallaxBiome(dt, camX);
-    ctx.translate(-camX, 0);
+    ctx.translate(-camX, -camY);
+    tilemap.drawBackLayer(ctx, camX, camY, 320, 180, dt);
+    tilemap.drawTerrain(ctx, camX, camY, 320, 180);
     obstacles.draw(ctx, player);
     for (const e of enemies) e.draw(ctx, images);
     player.draw(ctx, images);
     combat.draw(ctx, images);
     // 4th Foreground Parallax Silhouette Layer (1.25x scroll in front of action!)
-    const fgIm = LEVEL_LAYERS[`${(CAMPAIGN_STAGES[stageIdx] || CAMPAIGN_STAGES[0]).biome}_fg`];
+    const fgIm = LEVEL_LAYERS[`${(WORLD_MAPS[stageIdx] || WORLD_MAPS[0]).biome}_fg`];
     if (fgIm && fgIm.complete && fgIm.naturalWidth) {
       ctx.save();
-      ctx.translate(camX, 0);
+      ctx.translate(camX, camY - 58);
       let ox = -Math.round(camX * 1.25) % 480; if (ox > 0) ox -= 480;
       ctx.drawImage(fgIm, ox, 0); ctx.drawImage(fgIm, ox + 480, 0);
       ctx.restore();

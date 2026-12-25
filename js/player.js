@@ -14,6 +14,7 @@ export class Player {
     this.grounded = true;
     this.onLadder = false;
     this.onStairs = false;
+    this.onBoat = false;
     this.climbSurface = "ladder"; // ladder | rope | rigging | stairs
     this.climbPhase = 0;
     this.coyoteTimer = 0;
@@ -21,7 +22,10 @@ export class Player {
     this.afterimages = [];
     this.breathTimer = 1.6;
     this.stepDustTimer = 0;
-    this.checkpointX = 120;
+    this.checkpointX = x;
+    this.lastSafeX = x;
+    this.lastSafeY = y;
+    this.shadowY = y;
 
     this.hp = 120;
     this.maxHp = 120;
@@ -59,9 +63,13 @@ export class Player {
     };
   }
 
-  update(dt, keys, justPressed, enemies, combat) {
+  update(dt, keys, justPressed, enemies, combat, tilemap = null) {
     this.animTime += dt;
     this.stateTime += dt;
+    const prevX = this.x;
+    const prevY = this.y;
+    const groundHere = tilemap ? tilemap.getGroundY(this.x, this.y - 6) : GROUND_Y;
+    this.shadowY = groundHere;
     if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);
     if (this.pickaxeCooldown > 0) this.pickaxeCooldown = Math.max(0, this.pickaxeCooldown - dt);
     if (this.grounded) this.coyoteTimer = 0.11;
@@ -73,7 +81,7 @@ export class Player {
       this.stamina = Math.min(this.maxStamina, this.stamina + 22 * dt);
     }
 
-    this.updatePickaxe(dt, enemies, combat);
+    this.updatePickaxe(dt, enemies, combat, tilemap);
 
     if (this.state === "dead") return;
 
@@ -104,7 +112,7 @@ export class Player {
       this.setState("dodge");
       this.invuln = 0.38;
       this.vx = (dir !== 0 ? dir : this.facing) * 230;
-      combat.spawnVFX("vfx_dust", this.x, GROUND_Y, 32, 32, 4, 10, 16, 26);
+      combat.spawnVFX("vfx_dust", this.x, groundHere, 32, 32, 4, 10, 16, 26);
     } else if (this.state === "interact") {
       this.vx = 0;
       if (this.stateTime >= 0.36) this.setState("idle");
@@ -128,7 +136,7 @@ export class Player {
           this.hitTargets.add("combo3_fx");
           combat.addShake(5, 0.18);
           combat.addHitstop(0.045);
-          combat.spawnVFX("vfx_lightning_slam", this.x + this.facing * 24, GROUND_Y, 64, 64, 4, 12, 32, 58);
+          combat.spawnVFX("vfx_lightning_slam", this.x + this.facing * 24, groundHere, 64, 64, 4, 12, 32, 58);
         }
         this.checkMeleeHit(this.comboStep === 2 ? 46 : 38, dmg, this.comboStep === 2 ? 160 : 80, this.comboStep === 2, enemies, combat);
       }
@@ -150,7 +158,7 @@ export class Player {
           this.hitTargets.add("slam_fx");
           combat.addShake(6, 0.24);
           combat.addHitstop(0.055);
-          combat.spawnVFX("vfx_lightning_slam", this.x + this.facing * 26, GROUND_Y, 64, 64, 4, 12, 32, 58);
+          combat.spawnVFX("vfx_lightning_slam", this.x + this.facing * 26, groundHere, 64, 64, 4, 12, 32, 58);
         }
         this.checkMeleeHit(52, Math.round((this.weaponDmg || 12) * 3.2), 190, true, enemies, combat);
       }
@@ -184,7 +192,7 @@ export class Player {
       if (this.stateTime >= 0.18 && !this.hitTargets.has("tremor_sent")) {
         this.hitTargets.add("tremor_sent");
         combat.addShake(5, 0.2);
-        combat.spawnTremor(this.x + this.facing * 20, GROUND_Y, this.facing * 265, Math.round((this.weaponDmg || 12) * 2.6));
+        combat.spawnTremor(this.x + this.facing * 20, groundHere, this.facing * 265, Math.round((this.weaponDmg || 12) * 2.6));
       }
       if (this.stateTime >= 0.36) this.setState("idle");
     } else {
@@ -195,7 +203,7 @@ export class Player {
           this.setState("dodge");
           this.invuln = 0.38;
           this.vx = (dir !== 0 ? dir : this.facing) * 230;
-          combat.spawnVFX("vfx_dust", this.x, GROUND_Y, 32, 32, 4, 10, 16, 26);
+          combat.spawnVFX("vfx_dust", this.x, groundHere, 32, 32, 4, 10, 16, 26);
         }
       } else if (keys["KeyK"] && this.grounded) {
         this.setState("block");
@@ -239,7 +247,7 @@ export class Player {
           this.coyoteTimer = 0;
           this.jumpBuffer = 0;
           this.setState("jump");
-          combat.spawnVFX("vfx_dust", this.x, GROUND_Y, 32, 32, 4, 10, 16, 26);
+          combat.spawnVFX("vfx_dust", this.x, groundHere, 32, 32, 4, 10, 16, 26);
         } else if (this.grounded) {
           this.state = dir !== 0 ? (speed > 130 ? "run" : "walk") : "idle";
         }
@@ -276,15 +284,28 @@ export class Player {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    if (this.y >= GROUND_Y) {
-      this.y = GROUND_Y;
-      this.vy = 0;
-      if (!this.grounded) {
-        this.grounded = true;
-        if (this.state === "jump") this.setState("idle");
+    if (tilemap) {
+      const haz = tilemap.resolveEntity(this, prevX, prevY, 9, 38, true);
+      if (haz === "water") {
+        combat.spawnVFX("vfx_dust", this.x, this.y, 32, 32, 4, 12, 16, 26);
+        this.takeHit(12, 0, combat);
+        if (this.state !== "dead") {
+          this.x = this.lastSafeX || 80;
+          this.y = (this.lastSafeY || 256) - 6;
+          this.vx = 0; this.vy = 0;
+        }
       }
+    } else {
+      if (this.y >= GROUND_Y) {
+        this.y = GROUND_Y;
+        this.vy = 0;
+        if (!this.grounded) {
+          this.grounded = true;
+          if (this.state === "jump") this.setState("idle");
+        }
+      }
+      this.x = Math.max(20, Math.min(WORLD_W - 20, this.x));
     }
-    this.x = Math.max(20, Math.min(WORLD_W - 20, this.x));
   }
 
   applyStats(stats) {
@@ -320,7 +341,7 @@ export class Player {
     this.pickaxe.hitSet.clear();
   }
 
-  updatePickaxe(dt, enemies, combat) {
+  updatePickaxe(dt, enemies, combat, tilemap = null) {
     const p = this.pickaxe;
     if (!p.active) return;
 
@@ -341,14 +362,16 @@ export class Player {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.rot += dt * 14;
-      if (p.y >= GROUND_Y - 6) {
-        p.y = GROUND_Y - 6;
+      const floorY = tilemap ? tilemap.getGroundY(p.x, p.y - 6) : GROUND_Y;
+      const maxW = tilemap ? tilemap.worldW : WORLD_W;
+      if (p.y >= floorY - 6) {
+        p.y = floorY - 6;
         p.vx = 0;
         p.vy = 0;
         p.grounded = true;
-        combat.spawnVFX("vfx_dust", p.x, GROUND_Y, 32, 32, 4, 10, 16, 26);
+        combat.spawnVFX("vfx_dust", p.x, floorY, 32, 32, 4, 10, 16, 26);
       }
-      if (p.x < 10 || p.x > WORLD_W - 10) {
+      if (p.x < 10 || p.x > maxW - 10) {
         p.vx *= -0.4;
       }
     } else {
@@ -463,12 +486,13 @@ export class Player {
       fi = Math.min(3, Math.floor((this.stateTime / 0.25) * 4));
     }
 
-    // Ground-locked shadow when airborne (and crop baked-in shadow rows from jump sheet!)
+    // Ground-locked shadow when airborne (uses live tilemap floor Y!)
     if (!this.grounded) {
-      const airH = Math.max(0, GROUND_Y - this.y);
+      const sy = this.shadowY || GROUND_Y;
+      const airH = Math.max(0, sy - this.y);
       const sw = Math.max(10, Math.round(28 - airH * 0.25));
       ctx.fillStyle = "rgba(36, 34, 42, 0.55)";
-      ctx.fillRect(Math.round(this.x - sw / 2), GROUND_Y - 1, sw, 2);
+      ctx.fillRect(Math.round(this.x - sw / 2), Math.round(sy - 1), sw, 2);
     }
 
     const drawH = this.grounded ? 64 : 56;

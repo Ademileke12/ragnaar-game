@@ -136,6 +136,7 @@ import { Enemy } from "./js/enemies.js";
 import { AudioEngine } from "./js/audio.js";
 import { ObstacleManager } from "./js/obstacles.js";
 import { WORLD_MAPS } from "./js/maps.js";
+import { TileMap } from "./js/tilemap.js";
 import { VitaInput } from "./js/vita_input.js";
 import { loadProgress, saveProgress, computePlayerStats } from "./js/progression.js";
 
@@ -146,6 +147,7 @@ ctx.imageSmoothingEnabled = false;
 const audio = new AudioEngine();
 const vita = new VitaInput();
 let prog = loadProgress();
+const tilemap = new TileMap();
 const obstacles = new ObstacleManager();
 const keysHeld = new Set(prog.keysHeld || []);
 const keys = {}, justPressed = {};
@@ -204,20 +206,24 @@ const LEVEL_LAYERS = {};
 let images = {}, player, combat, enemies = [], stageIdx = 0, mode = "campaign", playing = false;
 let triggeredWaves = new Set(), pendingDoor = null, fadeAlpha = 0, waveTimer = 0, arenaWave = 1;
 
-function startPlay(m, st = 0, spawnX = 120) {
+function startPlay(m, st = 0, spawnX = null) {
   audio.ensureCtx(); audio.startMusic();
   mode = m; stageIdx = m === "boss_rush" ? 4 : st;
   triggeredWaves = new Set(); waveTimer = 0; arenaWave = 1;
-  player = new Player(spawnX, GROUND_Y);
+  const mapDef = WORLD_MAPS[stageIdx] || WORLD_MAPS[0];
+  tilemap.loadFromDef(mapDef);
+  const sx = (spawnX !== null) ? spawnX : (mapDef.spawnX || 80);
+  const sy = tilemap.getGroundY(sx, (mapDef.spawnY || 256) - 48);
+  player = new Player(sx, sy);
   player.applyStats(computePlayerStats(prog));
   player.hp = player.maxHp;
   player.onGoldPickup = (amt) => { prog.gold += amt; saveProgress(prog); audio.playGold(); };
   combat = new CombatSystem();
   obstacles.loadWorld(stageIdx);
   if (m === "campaign") enemies = [];
-  else if (m === "arena") enemies = [new Enemy("raider_grunt", 340), new Enemy("wolf", 400)];
-  else if (m === "boss_rush") enemies = [new Enemy("frost_giant", 360)];
-  else enemies = [new Enemy("raider_grunt", 340), new Enemy("shield_wall", 420)];
+  else if (m === "arena") enemies = [new Enemy("raider_grunt", 260, tilemap.getGroundY(260, 0)), new Enemy("wolf", 320, tilemap.getGroundY(320, 0))];
+  else if (m === "boss_rush") enemies = [new Enemy("frost_giant", 340, tilemap.getGroundY(340, 0))];
+  else enemies = [new Enemy("raider_grunt", 260, tilemap.getGroundY(260, 0)), new Enemy("shield_wall", 330, tilemap.getGroundY(330, 0))];
   playing = true;
   document.getElementById("landing").classList.add("hidden");
 }
@@ -243,11 +249,15 @@ function loop(now) {
     if (justPressed["KeyL"]) audio.playThrow();
     if (justPressed["KeyK"]) audio.playBlock();
 
-    player.update(dt, keys, justPressed, enemies, combat);
-    if (mode === "dojo") player.hp = player.maxHp;
-    obstacles.update(dt, player, combat, keys, justPressed, keysHeld, (door) => {
-      pendingDoor = door; fadeAlpha = 0.02; audio.playClick();
-    });
+    if (combat.hitstopTimer > 0) {
+      combat.hitstopTimer = Math.max(0, combat.hitstopTimer - dt);
+    } else {
+      player.update(dt, keys, justPressed, enemies, combat, tilemap);
+      if (mode === "dojo") player.hp = player.maxHp;
+      obstacles.update(dt, player, combat, keys, justPressed, keysHeld, (door) => {
+        pendingDoor = door; fadeAlpha = 0.02; audio.playClick();
+      });
+    }
 
     if (pendingDoor) {
       fadeAlpha = Math.min(1, fadeAlpha + dt * 2.8);
@@ -265,7 +275,10 @@ function loop(now) {
       mDef.waves.forEach((w, wi) => {
         if (!triggeredWaves.has(wi) && player.x >= w.triggerX) {
           triggeredWaves.add(wi);
-          w.enemies.forEach((et, ei) => enemies.push(new Enemy(et, Math.min(mDef.worldW - 60, player.x + 160 + ei * 40))));
+          w.enemies.forEach((et, ei) => {
+            const ex = Math.min(mDef.worldW - 60, player.x + 140 + ei * 38);
+            enemies.push(new Enemy(et, ex, tilemap.getGroundY(ex, Math.max(0, player.y - 48))));
+          });
         }
       });
     } else if (enemies.length === 0) {
@@ -275,44 +288,52 @@ function loop(now) {
         if (mode === "arena") {
           arenaWave++;
           const pool = ["raider_grunt", "wolf", "shield_wall", "archer", "berserker", "draugr"];
-          enemies = Array.from({length: Math.min(5, 2 + arenaWave)}, (_, i) => new Enemy(pool[(arenaWave + i) % pool.length], 340 + i * 38));
+          enemies = Array.from({length: Math.min(5, 2 + arenaWave)}, (_, i) => {
+            const ex = 260 + i * 38;
+            return new Enemy(pool[(arenaWave + i) % pool.length], ex, tilemap.getGroundY(ex, 0));
+          });
         } else if (mode === "boss_rush") {
-          enemies = [new Enemy("dragon_jarl", 360)];
+          enemies = [new Enemy("dragon_jarl", 340, tilemap.getGroundY(340, 0))];
         } else {
-          enemies = [new Enemy("raider_grunt", 340), new Enemy("shield_wall", 420)];
+          enemies = [new Enemy("raider_grunt", 260, tilemap.getGroundY(260, 0)), new Enemy("shield_wall", 330, tilemap.getGroundY(330, 0))];
         }
       }
     }
 
     for (const e of enemies) {
-      e.update(dt, player, combat);
-      e.y = GROUND_Y;
+      e.update(dt, player, combat, tilemap);
       for (const b of obstacles.boats) {
-        if (e.x >= b.x + 10 && e.x <= b.x + b.w - 10) { e.y = b.y + 48; e.x += b.dx; }
+        if (e.x >= b.x + 10 && e.x <= b.x + b.w - 10 && e.y >= b.y + 38 && e.y <= b.y + 60) { e.y = b.y + 48; e.x += b.dx; }
       }
       for (const ob of obstacles.items) {
-        if (ob.kind === "stairs_right" && e.x >= ob.x && e.x <= ob.x + ob.w) e.y = GROUND_Y - ((e.x - ob.x) / ob.w) * 48;
+        if (ob.kind === "stairs_right" && e.x >= ob.x && e.x <= ob.x + ob.w) {
+          const sy = (ob.y + ob.h) - ((e.x - ob.x) / ob.w) * ob.h;
+          if (Math.abs(e.y - sy) < 20) e.y = sy;
+        }
       }
     }
     enemies = enemies.filter(e => !e.removeReady);
-    combat.update(dt, player, enemies);
+    combat.update(dt, player, enemies, tilemap);
     if (player.state === "dead") { playing = false; document.getElementById("landing").classList.remove("hidden"); }
 
     const mapDef = WORLD_MAPS[stageIdx] || WORLD_MAPS[0];
-    const camX = Math.max(0, Math.min(mapDef.worldW - 320, Math.round(player.x - 130)));
+    const camX = Math.max(0, Math.min(tilemap.worldW - 320, Math.round(player.x - 130)));
+    const camY = Math.max(0, Math.min(tilemap.worldH - 180, Math.round(player.y - 126)));
     const { sx, sy } = combat.getShakeOffset();
     ctx.clearRect(0, 0, 320, 180);
     ctx.save();
-    ctx.translate(sx, sy - 58);
-    ["far", "mid", "ground"].forEach((l, li) => {
+    ctx.translate(sx, sy);
+    ["far", "mid"].forEach((l, li) => {
       const im = LEVEL_LAYERS[`${mapDef.biome}_${l}`];
-      const sp = li === 0 ? 0.12 : (li === 1 ? 0.35 : 1.0);
+      const sp = li === 0 ? 0.12 : 0.35;
       if (im && im.complete && im.naturalWidth) {
         let ox = -Math.round(camX * sp) % 480; if (ox > 0) ox -= 480;
-        ctx.drawImage(im, ox, 0); ctx.drawImage(im, ox + 480, 0);
+        ctx.drawImage(im, ox, li === 0 ? -32 : -38); ctx.drawImage(im, ox + 480, li === 0 ? -32 : -38);
       }
     });
-    ctx.translate(-camX, 0);
+    ctx.translate(-camX, -camY);
+    tilemap.drawBackLayer(ctx, camX, camY, 320, 180, dt);
+    tilemap.drawTerrain(ctx, camX, camY, 320, 180);
     obstacles.draw(ctx, player);
     for (const e of enemies) e.draw(ctx, images);
     player.draw(ctx, images);
@@ -320,7 +341,7 @@ function loop(now) {
     const fgIm = LEVEL_LAYERS[`${mapDef.biome}_fg`];
     if (fgIm && fgIm.complete && fgIm.naturalWidth) {
       ctx.save();
-      ctx.translate(camX, 0);
+      ctx.translate(camX, camY - 58);
       let ox = -Math.round(camX * 1.25) % 480; if (ox > 0) ox -= 480;
       ctx.drawImage(fgIm, ox, 0); ctx.drawImage(fgIm, ox + 480, 0);
       ctx.restore();

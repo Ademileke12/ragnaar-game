@@ -14,12 +14,14 @@ const ENEMY_STATS = {
 };
 
 export class Enemy {
-  constructor(type, x) {
+  constructor(type, x, y = GROUND_Y) {
     this.type = type;
     this.cfg = ENEMY_STATS[type];
     this.x = x;
-    this.y = GROUND_Y;
+    this.y = y;
     this.vx = 0;
+    this.vy = 0;
+    this.grounded = true;
     this.facing = -1; // -1 = facing left toward Ragnaar by default (sprites drawn facing left)
     this.hp = this.cfg.hp;
     this.maxHp = this.cfg.hp;
@@ -34,10 +36,27 @@ export class Enemy {
     this.removeReady = false;
   }
 
-  update(dt, player, combat) {
+  update(dt, player, combat, tilemap = null) {
     this.animTime += dt;
     this.stateTime += dt;
     if (this.atkCd > 0) this.atkCd = Math.max(0, this.atkCd - dt);
+    const prevX = this.x;
+    const prevY = this.y;
+
+    const finishMove = () => {
+      if (tilemap) {
+        this.vy += 680 * dt;
+        this.y += this.vy * dt;
+        const haz = tilemap.resolveEntity(this, prevX, prevY, 10, this.cfg.boss ? 86 : 38, false);
+        if (haz === "water") {
+          this.x = prevX;
+          this.y = prevY;
+          this.vx = 0; this.vy = 0;
+        }
+      } else {
+        this.clampX();
+      }
+    };
 
     if (this.state === "dead") {
       if (this.stateTime >= 0.45) this.removeReady = true;
@@ -51,7 +70,7 @@ export class Enemy {
         this.state = "chase";
         this.stateTime = 0;
       }
-      this.clampX();
+      finishMove();
       return;
     }
 
@@ -92,7 +111,8 @@ export class Enemy {
       if (this.cfg.boss && !this.didBossFinisher && this.stateTime >= 0.42) {
         this.didBossFinisher = true;
         const slamX = this.x + this.facing * 36;
-        combat.spawnVFX("vfx_lightning_slam", slamX, GROUND_Y, 64, 64, 4, 12, 32, 58);
+        const slamY = tilemap ? tilemap.getGroundY(slamX, this.y - 8) : GROUND_Y;
+        combat.spawnVFX("vfx_lightning_slam", slamX, slamY, 64, 64, 4, 12, 32, 58);
         combat.addShake(6, 0.22);
         if (Math.abs(player.x - slamX) < 38 && Math.abs(player.y - this.y) < 40) {
           player.takeHit(Math.round(this.cfg.dmg * 1.25), (dx >= 0 ? 1 : -1) * 190, combat);
@@ -122,7 +142,7 @@ export class Enemy {
         this.state = "chase";
         this.stateTime = 0;
       }
-      this.clampX();
+      finishMove();
       return;
     }
 
@@ -152,7 +172,7 @@ export class Enemy {
         this.x += this.vx * dt;
       }
     }
-    this.clampX();
+    finishMove();
   }
 
   clampX() {

@@ -1,4 +1,4 @@
-// RAGNAAR — World Manager: Stairs, Ladders, Ropes, Boats, Keys, Doors, Platforms & Hazards
+// RAGNAAR — World Props & Interactions: Stairs, Ladders, Ropes, Boats, Keys, Doors, Crates & Hazards
 import { GROUND_Y } from "./player.js";
 import { WORLD_MAPS } from "./maps.js";
 
@@ -29,13 +29,16 @@ export class ObstacleManager {
     this.doors = [];
 
     (m.stairs || []).forEach(s => {
-      this.items.push({ kind: "stairs_right", x: s.x, y: GROUND_Y - 48, w: 64, h: 48 });
+      const sy = (s.y !== undefined) ? s.y : (GROUND_Y - 48);
+      this.items.push({ kind: "stairs_right", x: s.x, y: sy, w: 64, h: 48 });
     });
     (m.ladders || []).forEach(l => {
-      this.items.push({ kind: "ladder", x: l.x, y: GROUND_Y - l.h, w: 24, h: l.h, surface: "ladder" });
+      const ly = (l.y !== undefined) ? l.y : (GROUND_Y - l.h);
+      this.items.push({ kind: "ladder", x: l.x, y: ly, w: 24, h: l.h, surface: "ladder" });
     });
     (m.ropes || []).forEach(r => {
-      this.items.push({ kind: "rope", x: r.x, y: GROUND_Y - r.h, w: 12, h: r.h, surface: "rope" });
+      const ry = (r.y !== undefined) ? r.y : (GROUND_Y - r.h);
+      this.items.push({ kind: "rope", x: r.x, y: ry, w: 12, h: r.h, surface: "rope" });
     });
     (m.platforms || []).forEach(p => {
       this.items.push({ kind: "platform", x: p.x, y: p.y, w: p.w, h: 14 });
@@ -46,20 +49,25 @@ export class ObstacleManager {
     (m.keys || []).forEach(k => {
       this.items.push({ kind: "key_item", x: k.x, y: k.y, w: 16, h: 16, keyId: k.id, dead: false });
     });
-    (m.crates || []).forEach(cx => {
-      this.items.push({ kind: "crate", x: cx, y: GROUND_Y - 24, w: 24, h: 24, dead: false });
+    (m.crates || []).forEach(c => {
+      const cx = (typeof c === "number") ? c : c.x;
+      const cy = (typeof c === "number") ? (GROUND_Y - 24) : c.y;
+      this.items.push({ kind: "crate", x: cx, y: cy, w: 24, h: 24, dead: false });
     });
     (m.hazards || []).forEach(h => {
       const hh = h.kind === "brazier" ? 28 : 16;
       const hw = h.kind === "brazier" ? 20 : 28;
-      this.items.push({ kind: h.kind, x: h.x, y: GROUND_Y - hh, w: hw, h: hh, hazard: true, dmg: 9 });
+      const hy = (h.y !== undefined) ? h.y : (GROUND_Y - hh);
+      this.items.push({ kind: h.kind, x: h.x, y: hy, w: hw, h: hh, hazard: true, dmg: 9 });
     });
     (m.boats || []).forEach((b, idx) => {
+      const by = (b.y !== undefined) ? b.y : (GROUND_Y - 58);
       this.boats.push({
         kind: b.kind,
         x: b.x,
         baseX: b.x,
-        y: GROUND_Y - 58,
+        baseY: by,
+        y: by,
         w: 144,
         h: 72,
         vx: b.vx || 0,
@@ -69,11 +77,11 @@ export class ObstacleManager {
       });
     });
     (m.doors || []).forEach(d => {
-      this.doors.push({ ...d, open: !d.locked });
+      const dy = (d.y !== undefined) ? d.y : (GROUND_Y - 56);
+      this.doors.push({ ...d, y: dy, open: !d.locked });
     });
   }
 
-  // Keep backward compatibility with Stage 4/5 loadStage(idx)
   loadStage(idx) {
     this.loadWorld(idx);
   }
@@ -82,6 +90,7 @@ export class ObstacleManager {
     this.time += dt;
     let touchingLadder = false;
     let onStairsNow = false;
+    let onBoatNow = false;
     const up = keys && (keys["ArrowUp"] || keys["KeyW"]);
     const dn = keys && (keys["ArrowDown"] || keys["KeyS"]);
 
@@ -93,18 +102,18 @@ export class ObstacleManager {
         b.x += b.vx * dt;
         if (Math.abs(b.x - b.baseX) > 95) b.vx *= -1;
       }
-      b.y = (GROUND_Y - 58) + Math.sin(this.time * 2.4 + b.phase) * 3;
+      b.y = b.baseY + Math.sin(this.time * 2.4 + b.phase) * 3;
       b.dx = b.x - prevX;
       b.dy = b.y - prevY;
 
-      // Player boarding & standing on boat deck (deck surface at b.y + 48)
       const deckY = b.y + 48;
       if (!player.onLadder && player.vy >= 0 && player.x >= b.x + 12 && player.x <= b.x + b.w - 12) {
-        if (player.y >= deckY - 6 && player.y <= deckY + 12) {
+        if (player.y >= deckY - 8 && player.y <= deckY + 14) {
           player.y = deckY;
           player.vy = 0;
           player.grounded = true;
-          player.x += b.dx; // boat movement carries player!
+          onBoatNow = true;
+          player.x += b.dx;
           if (player.state === "jump") player.setState("idle");
         }
       }
@@ -114,10 +123,11 @@ export class ObstacleManager {
     for (const ob of this.items) {
       if (ob.dead || ob.deco) continue;
       if (ob.kind === "stairs_right") {
+        const baseBottom = ob.y + ob.h;
         if (!player.onLadder && player.x >= ob.x && player.x <= ob.x + ob.w) {
           const t = (player.x - ob.x) / ob.w;
-          const stairY = GROUND_Y - t * 48;
-          if (player.y >= stairY - 8 && player.y <= stairY + 14 && player.vy >= 0) {
+          const stairY = baseBottom - t * ob.h;
+          if (player.y >= stairY - 10 && player.y <= stairY + 16 && player.vy >= 0) {
             player.y = stairY;
             player.vy = 0;
             player.grounded = true;
@@ -125,7 +135,7 @@ export class ObstacleManager {
           }
         }
       } else if (ob.kind === "ladder" || ob.kind === "rope") {
-        if (Math.abs(player.x - (ob.x + ob.w / 2)) < 16 && player.y >= ob.y - 4 && player.y <= ob.y + ob.h + 4) {
+        if (Math.abs(player.x - (ob.x + ob.w / 2)) < 16 && player.y >= ob.y - 6 && player.y <= ob.y + ob.h + 6) {
           touchingLadder = true;
           player.climbSurface = ob.surface || "ladder";
           if (up || dn) player.onLadder = true;
@@ -140,7 +150,7 @@ export class ObstacleManager {
           }
         }
       } else if (ob.kind === "hp_potion") {
-        if (Math.abs(player.x - (ob.x + 8)) < 18 && Math.abs((player.y - 16) - (ob.y + 8)) < 22) {
+        if (Math.abs(player.x - (ob.x + 8)) < 18 && Math.abs((player.y - 16) - (ob.y + 8)) < 24) {
           ob.dead = true;
           player.hp = Math.min(player.maxHp, player.hp + ob.heal);
           combat.spawnDamageNumber(player.x, player.y - 36, `+${ob.heal} HP`, "#66bb6a", true);
@@ -167,7 +177,7 @@ export class ObstacleManager {
       } else if (ob.hazard) {
         if (player.invuln <= 0 && player.state !== "dodge" &&
             Math.abs(player.x - (ob.x + ob.w / 2)) < ob.w / 2 + 4 &&
-            player.y >= ob.y + 2) {
+            player.y >= ob.y + 2 && player.y <= ob.y + ob.h + 6) {
           player.takeHit(ob.dmg, -player.facing * 95, combat);
         }
       }
@@ -175,14 +185,16 @@ export class ObstacleManager {
 
     if (!touchingLadder) player.onLadder = false;
     player.onStairs = onStairsNow;
+    player.onBoat = onBoatNow;
     this.items = this.items.filter(ob => !ob.dead);
 
-    // 3. Doors / Portals interaction (E)
+    // 3. Doors / Portals interaction (E / Triangle)
     if (justPressed && justPressed["KeyE"]) {
       for (const d of this.doors) {
-        if (Math.abs(player.x - (d.x + 16)) < 30 && Math.abs(player.y - GROUND_Y) < 28) {
+        const doorFootY = d.y + 56;
+        if (Math.abs(player.x - (d.x + 16)) < 32 && Math.abs(player.y - doorFootY) < 32) {
           if (d.locked && !(keysHeld && keysHeld.has(d.keyId))) {
-            combat.spawnDamageNumber(d.x + 16, GROUND_Y - 56, "LOCKED! NEED KEY", "#de6c30", true);
+            combat.spawnDamageNumber(d.x + 16, d.y - 6, "LOCKED! NEED KEY", "#de6c30", true);
           } else {
             d.locked = false;
             d.open = true;
@@ -196,31 +208,35 @@ export class ObstacleManager {
   }
 
   draw(ctx, player) {
-    // Draw boats (water-bobbing longships)
     for (const b of this.boats) {
       const im = this.imgs[b.kind === "wrecked" ? "longship_wrecked" : "longship"];
       if (im && im.complete && im.naturalWidth) {
         ctx.drawImage(im, Math.round(b.x), Math.round(b.y));
       }
     }
-    // Draw doors + interaction prompt
     for (const d of this.doors) {
       const im = this.imgs[d.open ? "door_open" : "door_closed"];
       if (im && im.complete && im.naturalWidth) {
-        ctx.drawImage(im, Math.round(d.x), GROUND_Y - 56);
+        ctx.drawImage(im, Math.round(d.x), Math.round(d.y));
       }
-      if (player && Math.abs(player.x - (d.x + 16)) < 36) {
+      if (player && Math.abs(player.x - (d.x + 16)) < 42) {
         ctx.font = "bold 8px monospace";
         ctx.textAlign = "center";
         ctx.fillStyle = d.locked ? "#de6c30" : "#54d2e0";
-        ctx.fillText(d.label, Math.round(d.x + 16), GROUND_Y - 62);
+        ctx.fillText(d.label, Math.round(d.x + 16), Math.round(d.y - 6));
         ctx.textAlign = "left";
       }
     }
-    // Draw world props & items
     for (const ob of this.items) {
       const im = this.imgs[ob.kind];
-      if (im && im.complete && im.naturalWidth) {
+      if (!im || !im.complete || !im.naturalWidth) continue;
+      if (ob.kind === "ladder" || ob.kind === "rope") {
+        // Tile vertically to match ob.h cleanly!
+        for (let oy = 0; oy < ob.h; oy += im.height) {
+          const drawH = Math.min(im.height, ob.h - oy);
+          ctx.drawImage(im, 0, 0, im.width, drawH, Math.round(ob.x), Math.round(ob.y + oy), im.width, drawH);
+        }
+      } else {
         ctx.drawImage(im, Math.round(ob.x), Math.round(ob.y));
       }
     }

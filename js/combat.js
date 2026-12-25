@@ -108,7 +108,7 @@ export class CombatSystem {
     });
   }
 
-  update(dt, player, enemies) {
+  update(dt, player, enemies, tilemap = null) {
     if (this.shakeTime > 0) {
       this.shakeTime = Math.max(0, this.shakeTime - dt);
       if (this.shakeTime === 0) this.shakeMag = 0;
@@ -132,7 +132,7 @@ export class CombatSystem {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       if (p.t !== undefined) p.t += dt;
-      if (p.x < -40 || p.x > 1960) p.done = true;
+      if (p.x < -40 || p.x > (tilemap ? tilemap.worldW + 60 : 3260)) p.done = true;
       if (p.fromEnemy && !p.done) {
         if (Math.abs(p.x - player.x) < 16 && Math.abs(p.y - (player.y - 24)) < 20) {
           player.takeHit(p.dmg, Math.sign(p.vx) * 90, this);
@@ -151,15 +151,15 @@ export class CombatSystem {
     }
     this.projectiles = this.projectiles.filter(p => !p.done);
 
-    const groundY = 212;
     for (const b of this.bloodParticles) {
       b.life -= dt;
       if (!b.grounded) {
+        const gY = tilemap ? tilemap.getGroundY(b.x, b.y - 4) : 212;
         b.vy += 420 * dt;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
-        if (b.y >= groundY) {
-          b.y = groundY - (Math.random() < 0.5 ? 1 : 0);
+        if (b.y >= gY) {
+          b.y = gY - (Math.random() < 0.5 ? 1 : 0);
           b.vx = 0; b.vy = 0;
           b.grounded = true;
         }
@@ -169,11 +169,12 @@ export class CombatSystem {
 
     for (const c of this.dismantleChunks) {
       c.life -= dt;
+      const gY = tilemap ? tilemap.getGroundY(c.x, c.y) : 212;
       c.vy += 460 * dt;
       c.x += c.vx * dt;
       c.y += c.vy * dt;
-      if (c.y >= groundY - c.h) {
-        c.y = groundY - c.h;
+      if (c.y >= gY - c.h) {
+        c.y = gY - c.h;
         if (c.bounces < 2 && Math.abs(c.vy) > 40) {
           c.vy *= -0.45;
           c.vx *= 0.6;
@@ -187,11 +188,12 @@ export class CombatSystem {
 
     for (const dr of this.drops) {
       dr.life -= dt;
+      const gY = tilemap ? tilemap.getGroundY(dr.x, dr.y - 4) : 212;
       dr.vy += 420 * dt;
       dr.x += dr.vx * dt;
       dr.y += dr.vy * dt;
-      if (dr.y >= groundY - 4) {
-        dr.y = groundY - 4;
+      if (dr.y >= gY - 4) {
+        dr.y = gY - 4;
         dr.vy = 0;
         dr.vx *= 0.7;
       }
